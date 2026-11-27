@@ -1144,17 +1144,17 @@ level: medium`
         }
 
         // Copy full standalone HTML source for GitHub Pages deployment
-        document.getElementById('copyHtmlBtn').addEventListener('click', () => {
-            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            copyToClipboard(fullHtml);
-            const label = document.getElementById('copyHtmlLabel');
-            label.textContent = 'HTML Copied!';
-            showToast('Full standalone index.html copied to clipboard');
-            setTimeout(() => {
-                label.textContent = 'Copy Page HTML';
+    /*    document.getElementById('copyHtmlBtn').addEventListener('click', () => {
+            // const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+           // copyToClipboard(fullHtml);
+           // const label = document.getElementById('copyHtmlLabel');
+           // label.textContent = 'HTML Copied!';
+           // showToast('Full standalone index.html copied to clipboard');
+          //  setTimeout(() => {
+          //      label.textContent = 'Copy Page HTML';
             }, 2200);
         });
-
+    */
         /* ==========================================================================
            4. Light / Dark Mode Toggle
            ========================================================================== */
