@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detecting Cobalt Strike Beacons with Sigma: Process Injection &amp; Network Telemetry</title>
+    <meta name="description" content="Practical Sigma detection rules for identifying Cobalt Strike remote thread injection (Sysmon Event ID 8) and HTTP beacon proxy patterns.">
+    <style>
+        /* ==========================================================================
+           Design Tokens & Theme Variables (Zero External Dependencies)
+           ========================================================================== */
+        :root {
+            --bg-page: #ffffff;
+            --bg-surface: #f8fafc;
+            --bg-surface-elevated: #f1f5f9;
+            --bg-code: #f8fafc;
+            --bg-code-header: #eef2f6;
+            --bg-callout: #f0f9ff;
+            --border-subtle: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --border-callout: #bae6fd;
+
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --text-accent: #0284c7;
+
+            --badge-bg: #eff6ff;
+            --badge-text: #1d4ed8;
+            --badge-border: #bfdbfe;
+
+            --btn-primary-bg: #0f172a;
+            --btn-primary-text: #ffffff;
+            --btn-hover: #e2e8f0;
+
+            /* YAML Syntax Highlighting - Light */
+            --syn-key: #0369a1;
+            --syn-modifier: #6d28d9;
+            --syn-string: #15803d;
+            --syn-number: #be123c;
+            --syn-bool: #be185d;
+            --syn-operator: #b45309;
+            --syn-dash: #64748b;
+            --syn-punct: #64748b;
+            --syn-comment: #94a3b8;
+            --line-num: #94a3b8;
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark {
+            --bg-page: #0b0e14;
+            --bg-surface: #111622;
+            --bg-surface-elevated: #182030;
+            --bg-code: #0f131c;
+            --bg-code-header: #161c28;
+            --bg-callout: #0c192c;
+            --border-subtle: #1e293b;
+            --border-strong: #334155;
+            --border-callout: #1e3a5f;
+
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-accent: #38bdf8;
+
+            --badge-bg: rgba(56, 189, 248, 0.1);
+            --badge-text: #7dd3fc;
+            --badge-border: rgba(56, 189, 248, 0.25);
+
+            --btn-primary-bg: #38bdf8;
+            --btn-primary-text: #0b0e14;
+            --btn-hover: #1e293b;
+
+            /* YAML Syntax Highlighting - Dark */
+            --syn-key: #7dd3fc;
+            --syn-modifier: #c4b5fd;
+            --syn-string: #86efac;
+            --syn-number: #fda4af;
+            --syn-bool: #f9a8d4;
+            --syn-operator: #fcd34d;
+            --syn-dash: #64748b;
+            --syn-punct: #64748b;
+            --syn-comment: #64748b;
+            --line-num: #475569;
+
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 6px 18px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ==========================================================================
+           Reset & Base Layout
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* ==========================================================================
+           Top Navigation Bar
+           ========================================================================== */
+        .site-nav {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background-color: color-mix(in srgb, var(--bg-page) 88%, transparent);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .nav-inner {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #0284c7, #6366f1);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--btn-hover);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .nav-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           Editorial Hero Header
+           ========================================================================== */
+        .article-header {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 3rem 1.25rem 2.25rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .category-kicker {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-accent);
+            margin-bottom: 0.85rem;
+        }
+
+        .article-title {
+            margin: 0 0 1.25rem;
+            font-size: clamp(1.75rem, 3.6vw, 2.65rem);
+            font-weight: 800;
+            line-height: 1.18;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+            max-width: 860px;
+        }
+
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .author-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .author-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .author-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-strong);
+            display: grid;
+            place-items: center;
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--text-accent);
+        }
+
+        .mitre-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+        }
+
+        .mitre-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            background-color: var(--badge-bg);
+            color: var(--badge-text);
+            border: 1px solid var(--badge-border);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .mitre-tag:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        /* ==========================================================================
+           Two-Column Layout (Main Article + Sticky TOC Sidebar)
+           ========================================================================== */
+        .content-grid {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 2.25rem 1.25rem 5rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+        }
+
+        @media (min-width: 960px) {
+            .content-grid {
+                grid-template-columns: minmax(0, 1fr) 260px;
+                gap: 3.25rem;
+                align-items: start;
+            }
+        }
+
+        /* ==========================================================================
+           Article Typography & Prose
+           ========================================================================== */
+        .prose {
+            min-width: 0;
+            color: var(--text-secondary);
+            font-size: 1.035rem;
+        }
+
+        .prose p {
+            margin: 0 0 1.35rem;
+        }
+
+        .prose strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .prose h2 {
+            margin: 2.6rem 0 1rem;
+            padding-top: 0.5rem;
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.3;
+            letter-spacing: -0.015em;
+            color: var(--text-primary);
+            scroll-margin-top: 5.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .prose h2 .anchor-hash {
+            color: var(--text-accent);
+            text-decoration: none;
+            opacity: 0.65;
+            font-weight: 500;
+            transition: opacity 0.15s ease;
+        }
+
+        .prose h2:hover .anchor-hash {
+            opacity: 1;
+        }
+
+        .prose code.inline {
+            font-family: var(--font-mono);
+            font-size: 0.86em;
+            padding: 0.16em 0.42em;
+            border-radius: 5px;
+            background-color: var(--bg-surface-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            word-break: break-word;
+        }
+
+        /* ==========================================================================
+           YAML Code Card with Line Numbers & Action Bar
+           ========================================================================== */
+        .yaml-card {
+            margin: 1.5rem 0 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-code);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        .yaml-card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.65rem 1rem;
+            background-color: var(--bg-code-header);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .yaml-file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            min-width: 0;
+        }
+
+        .lang-pill {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            background-color: var(--badge-bg);
+            color: var(--badge-text);
+            border: 1px solid var(--badge-border);
+        }
+
+        .yaml-filename {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .yaml-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .code-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-page);
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .code-btn:hover {
+            background-color: var(--btn-hover);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .code-btn.copied {
+            border-color: #10b981;
+            color: #10b981;
+        }
+
+        .code-btn svg {
+            width: 13.5px;
+            height: 13.5px;
+        }
+
+        .yaml-body {
+            overflow-x: auto;
+            padding: 0.85rem 0;
+        }
+
+        .yaml-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.62;
+        }
+
+        .yaml-table td {
+            padding: 0;
+            vertical-align: top;
+        }
+
+        .yaml-line-num {
+            width: 1%;
+            min-width: 2.85rem;
+            padding: 0 0.85rem 0 0.75rem;
+            text-align: right;
+            color: var(--line-num);
+            user-select: none;
+            -webkit-user-select: none;
+            border-right: 1px solid var(--border-subtle);
+        }
+
+        .yaml-line-code {
+            padding: 0 1.15rem 0 1rem;
+            white-space: pre;
+            color: var(--text-primary);
+        }
+
+        .yaml-table tr:hover .yaml-line-code {
+            background-color: color-mix(in srgb, var(--text-accent) 5%, transparent);
+        }
+
+        /* YAML Token Classes */
+        .tok-key { color: var(--syn-key); font-weight: 600; }
+        .tok-mod { color: var(--syn-modifier); font-weight: 500; }
+        .tok-str { color: var(--syn-string); }
+        .tok-num { color: var(--syn-number); }
+        .tok-bool { color: var(--syn-bool); font-weight: 600; }
+        .tok-op { color: var(--syn-operator); font-weight: 600; }
+        .tok-dash { color: var(--syn-dash); font-weight: 700; }
+        .tok-punct { color: var(--syn-punct); }
+        .tok-comment { color: var(--syn-comment); font-style: italic; }
+
+        /* ==========================================================================
+           Tuning & Operational Notes Callout Box
+           ========================================================================== */
+        .ops-callout {
+            margin-top: 1.25rem;
+            padding: 1.35rem 1.5rem;
+            border-radius: 12px;
+            background-color: var(--bg-callout);
+            border: 1px solid var(--border-callout);
+            border-left: 4px solid var(--text-accent);
+        }
+
+        .ops-callout ul {
+            margin: 0;
+            padding-left: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.95rem;
+        }
+
+        .ops-callout li {
+            color: var(--text-secondary);
+        }
+
+        .ops-callout li::marker {
+            color: var(--text-accent);
+        }
+
+        /* ==========================================================================
+           Table of Contents Sidebar (Desktop Sticky / Mobile Collapsible)
+           ========================================================================== */
+        .toc-wrapper {
+            order: -1;
+        }
+
+        @media (min-width: 960px) {
+            .toc-wrapper {
+                order: 0;
+                position: sticky;
+                top: 5.25rem;
+            }
+        }
+
+        .toc-box {
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            padding: 1.15rem 1.2rem;
+        }
+
+        .toc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        @media (min-width: 960px) {
+            .toc-header {
+                cursor: default;
+            }
+            .toc-toggle-icon {
+                display: none;
+            }
+        }
+
+        .toc-title {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .toc-list {
+            list-style: none;
+            margin: 0.85rem 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            border-left: 2px solid var(--border-subtle);
+        }
+
+        .toc-list.collapsed {
+            display: none;
+        }
+
+        @media (min-width: 960px) {
+            .toc-list.collapsed {
+                display: flex;
+            }
+        }
+
+        .toc-link {
+            display: block;
+            padding: 0.35rem 0 0.35rem 0.9rem;
+            margin-left: -2px;
+            border-left: 2px solid transparent;
+            font-size: 0.84rem;
+            line-height: 1.4;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .toc-link:hover {
+            color: var(--text-primary);
+        }
+
+        .toc-link.active {
+            color: var(--text-accent);
+            border-left-color: var(--text-accent);
+            font-weight: 600;
+        }
+
+        .toc-meta-footer {
+            margin-top: 1.15rem;
+            padding-top: 0.95rem;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .toc-meta-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .toc-meta-val {
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* ==========================================================================
+           Article Footer & Toast
+           ========================================================================== */
+        .article-footer {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 3rem;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 50;
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            background-color: var(--text-primary);
+            color: var(--bg-page);
+            font-size: 0.82rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="site-nav" aria-label="Primary Navigation">
+        <div class="nav-inner">
+            <a href="#" class="brand">
+                <span class="brand-mark">&Sigma;</span>
+                <span>Detection Engineering Notes</span>
+            </a>
+
+            <div class="nav-actions">
+                <button type="button" id="copyHtmlBtn" class="nav-btn" title="Copy standalone HTML source for GitHub Pages">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <span id="copyHtmlLabel">Copy Page HTML</span>
+                </button>
+
+                <button type="button" id="themeToggleBtn" class="nav-btn" aria-label="Toggle light and dark theme">
+                    <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <svg id="iconMoon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                    <span id="themeLabel">Light Mode</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Editorial Article Header -->
+    <header class="article-header">
+        <span class="category-kicker">DETECTION ENGINEERING // THREAT HUNTING</span>
+        <h1 class="article-title">Detecting Cobalt Strike Beacons with Sigma: Process Injection &amp; Network Telemetry</h1>
+
+        <div class="meta-row">
+            <div class="author-meta">
+                <span class="author-badge">
+                    <span class="author-avatar">DE</span>
+                    Detection Engineering
+                </span>
+                <span>•</span>
+                <time datetime="2026-11-27">Published Nov 27, 2026</time>
+                <span>•</span>
+                <span>4 min read</span>
+            </div>
+
+            <div class="mitre-badges" aria-label="MITRE ATT&CK Techniques">
+                <a href="https://attack.mitre.org/techniques/T1055/001/" target="_blank" rel="noopener noreferrer" class="mitre-tag" title="Process Injection: Dynamic-link Library Injection">
+                    <span>ATT&amp;CK</span>
+                    <span>T1055.001</span>
+                </a>
+                <a href="https://attack.mitre.org/techniques/T1071/001/" target="_blank" rel="noopener noreferrer" class="mitre-tag" title="Application Layer Protocol: Web Protocols">
+                    <span>ATT&amp;CK</span>
+                    <span>T1071.001</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Article & Table of Contents -->
+    <div class="content-grid">
+
+        <!-- Main Prose Content -->
+        <main class="prose" id="articleBody">
+            <p id="overview">
+                Sigma rules evaluate single events or aggregations rather than multi-log cross-source correlations out of the box, so the cleanest way to detect <strong>Cobalt Strike beacons</strong> is with separate Sigma rules for <strong>process injection / staging</strong> and <strong>network telemetry</strong> (or named pipes/beaconing patterns), correlated in your SIEM.
+            </p>
+
+            <!-- Section 1 -->
+            <h2 id="process-injection">
+                <span>1. Process Injection &amp; SpawnTo (Sysmon Event ID 8)</span>
+                <a href="#process-injection" class="anchor-hash" aria-label="Permalink to Section 1">#</a>
+            </h2>
+
+            <p>
+                Cobalt Strike commonly injects post-exploitation threads or beacon payloads into target processes—frequently <code class="inline">dllhost.exe</code>, <code class="inline">svchost.exe</code>, or <code class="inline">rundll32.exe</code>—using remote threads. Note that in standard Sigma, <code class="inline">CreateRemoteThread</code> evaluates individual Sysmon Event ID 8 records.
+            </p>
+
+            <!-- YAML Block 1 -->
+            <div class="yaml-card" data-rule-key="rule1">
+                <div class="yaml-card-header">
+                    <div class="yaml-file-info">
+                        <span class="lang-pill">YAML</span>
+                        <span class="yaml-filename">cobalt_strike_remote_thread_injection.yml</span>
+                    </div>
+                    <div class="yaml-actions">
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule1', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>Copy YAML</span>
+                        </button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule1', 'cobalt_strike_remote_thread_injection.yml')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Download .yml</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="yaml-body">
+                    <table class="yaml-table" aria-label="Sigma rule for Cobalt Strike remote thread injection">
+                        <tbody id="tbody-rule1"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2 -->
+            <h2 id="network-telemetry">
+                <span>2. Network Telemetry &amp; Beacon Indicators (Proxy / Web / Network Logs)</span>
+                <a href="#network-telemetry" class="anchor-hash" aria-label="Permalink to Section 2">#</a>
+            </h2>
+
+            <p>
+                Because threat actors often customize Malleable C2 profiles, default URIs, User-Agents, or JARM/JA3 hashes alone can miss tuned beacons or trigger on legitimate traffic. Combining suspicious HTTP/HTTPS patterns with high-frequency or periodic connection behavior improves fidelity.
+            </p>
+
+            <!-- YAML Block 2 -->
+            <div class="yaml-card" data-rule-key="rule2">
+                <div class="yaml-card-header">
+                    <div class="yaml-file-info">
+                        <span class="lang-pill">YAML</span>
+                        <span class="yaml-filename">cobalt_strike_http_beacon_rate.yml</span>
+                    </div>
+                    <div class="yaml-actions">
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule2', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>Copy YAML</span>
+                        </button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule2', 'cobalt_strike_http_beacon_rate.yml')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Download .yml</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="yaml-body">
+                    <table class="yaml-table" aria-label="Sigma rule for Cobalt Strike HTTP beacon pattern and request rate">
+                        <tbody id="tbody-rule2"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 3 -->
+            <h2 id="tuning-notes">
+                <span>Tuning &amp; Operational Notes</span>
+                <a href="#tuning-notes" class="anchor-hash" aria-label="Permalink to Section 3">#</a>
+            </h2>
+
+            <div class="ops-callout">
+                <ul>
+                    <li>
+                        <strong>Field names vary by log source:</strong> Adjust <code class="inline">TargetImage</code>, <code class="inline">SourceImage</code>, <code class="inline">cs-uri-stem</code>, <code class="inline">c-useragent</code>, and <code class="inline">c-ip</code> to match your Sysmon, EDR, Zeek, or web proxy schema before converting with <code class="inline">sigma</code> / <code class="inline">pySigma</code>.
+                    </li>
+                    <li>
+                        <strong>Add named pipe and staging coverage:</strong> Cobalt Strike SMB/post-exploitation modules frequently create pipes such as <code class="inline">\msagent_*</code>, <code class="inline">\postex_*</code>, or <code class="inline">\MSSE-*</code> (Sysmon Event ID 17) and launch <code class="inline">rundll32.exe</code> with no arguments (Sysmon Event ID 1)—worth adding as companion rules.
+                    </li>
+                    <li>
+                        <strong>Correlate across layers:</strong> Treat single-signal matches as hunting or medium-severity alerts until you verify process lineage, memory artifacts, or beaconing intervals (such as Zeek/RITA periodicity scores).
+                    </li>
+                </ul>
+            </div>
+        </main>
+
+        <!-- Sticky / Collapsible Table of Contents Sidebar -->
+        <aside class="toc-wrapper" aria-label="Table of Contents">
+            <div class="toc-box">
+                <div class="toc-header" id="tocToggle">
+                    <h2 class="toc-title">On This Page</h2>
+                    <svg class="toc-toggle-icon" id="tocChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+
+                <ul class="toc-list" id="tocList">
+                    <li><a href="#overview" class="toc-link active" data-target="overview">Overview</a></li>
+                    <li><a href="#process-injection" class="toc-link" data-target="process-injection">1. Process Injection &amp; SpawnTo</a></li>
+                    <li><a href="#network-telemetry" class="toc-link" data-target="network-telemetry">2. Network Telemetry &amp; Beacons</a></li>
+                    <li><a href="#tuning-notes" class="toc-link" data-target="tuning-notes">Tuning &amp; Operational Notes</a></li>
+                </ul>
+
+                <div class="toc-meta-footer">
+                    <div class="toc-meta-row">
+                        <span>Rules Included</span>
+                        <span class="toc-meta-val">2 Sigma YAML</span>
+                    </div>
+                    <div class="toc-meta-row">
+                        <span>Log Sources</span>
+                        <span class="toc-meta-val">Sysmon / Proxy</span>
+                    </div>
+                    <div class="toc-meta-row">
+                        <span>Severity Level</span>
+                        <span class="toc-meta-val">Medium</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Clean Editorial Footer -->
+    <footer class="article-footer">
+        <span>Detection Engineering &amp; Threat Hunting • Sigma Rule Reference</span>
+        <span>Self-contained single-file HTML • Ready for GitHub Pages</span>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite">Copied to clipboard</div>
+
+    <script>
+        /* ==========================================================================
+           1. Raw Sigma YAML Rule Definitions
+           ========================================================================== */
+        const SIGMA_RULES = {
+            rule1: `title: Potential Cobalt Strike Remote Thread Injection
+id: 8b6e7c44-4b2a-4c39-9b4a-5c1e8f0d2a11
+status: experimental
+description: Detects remote thread creation into common Cobalt Strike injection and spawnto target processes from non-standard source binaries.
+references:
+    - https://attack.mitre.org/techniques/T1055/001/
+    - https://thedfirreport.com/2021/08/29/cobalt-strike-a-defenders-guide/
+author: Detection Engineering
+date: 2026/11/27
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1055
+    - attack.t1055.001
+logsource:
+    product: windows
+    category: create_remote_thread
+detection:
+    selection_target:
+        TargetImage|endswith:
+            - '\\dllhost.exe'
+            - '\\rundll32.exe'
+            - '\\svchost.exe'
+    filter_legitimate_source:
+        SourceImage|endswith:
+            - '\\svchost.exe'
+            - '\\services.exe'
+            - '\\lsass.exe'
+            - '\\csrss.exe'
+            - '\\wininit.exe'
+    filter_known_edr:
+        SourceImage|startswith:
+            - 'C:\\Program Files\\'
+            - 'C:\\Program Files (x86)\\'
+    condition: selection_target and not filter_legitimate_source and not filter_known_edr
+falsepositives:
+    - Legitimate administrative tools, debuggers, or endpoint security agents injecting threads into system processes.
+    - Custom software updaters or COM/RPC activity.
+level: medium`,
+
+            rule2: `title: Potential Cobalt Strike HTTP Beacon Pattern and High Request Rate
+id: 3f9a1c82-7d54-4a2b-8e1c-9a6b4d2e7f01
+status: experimental
+description: Detects web or proxy telemetry matching common default Cobalt Strike beacon URIs or spoofed IE11 user-agents paired with elevated request volume from a single client.
+references:
+    - https://attack.mitre.org/techniques/T1071/001/
+    - https://www.sekoia.com/blog/hunting-and-detecting-cobalt-strike
+author: Detection Engineering
+date: 2026/11/27
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_indicators:
+        cs-uri-stem|contains:
+            - '/jquery-3.3.1.min.js'
+            - '/jquery-3.3.1.min.map'
+            - '/submit.php'
+            - '/pixel.gif'
+        c-useragent|contains:
+            - 'Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0)'
+    timeframe: 5m
+    condition: selection_indicators | count() by c-ip > 100
+falsepositives:
+    - Legitimate web applications serving jQuery assets or older IE11 compatibility user-agents behind a shared NAT or proxy.
+level: medium`
+        };
+
+        /* ==========================================================================
+           2. YAML Syntax Tokenizer & Line-Numbered Renderer
+           ========================================================================== */
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function highlightYamlValue(val) {
+            const trimmed = val.trim();
+            if (!trimmed) return escapeHtml(val);
+
+            // Single-quoted strings
+            if (/^'.*'$/.test(trimmed)) {
+                return val.replace(/^(\s*)('.*')(\s*)$/, (_, pre, str, post) =>
+                    `${escapeHtml(pre)}<span class="tok-str">${escapeHtml(str)}</span>${escapeHtml(post)}`
+                );
+            }
+
+            // Double-quoted strings
+            if (/^".*"$/.test(trimmed)) {
+                return val.replace(/^(\s*)(".*")(\s*)$/, (_, pre, str, post) =>
+                    `${escapeHtml(pre)}<span class="tok-str">${escapeHtml(str)}</span>${escapeHtml(post)}`
+                );
+            }
+
+            // Booleans / Null
+            if (/^(true|false|yes|no|null|~)$/i.test(trimmed)) {
+                return `<span class="tok-bool">${escapeHtml(val)}</span>`;
+            }
+
+            // Dates (YYYY/MM/DD), Timeframes (5m), or Numbers
+            if (/^(\d+(\.\d+)?|\d{4}\/\d{2}\/\d{2}|\d+[smhd])$/.test(trimmed)) {
+                return `<span class="tok-num">${escapeHtml(val)}</span>`;
+            }
+
+            // Sigma condition operators (and, or, not, by, count(), |, >, <)
+            if (/\b(and|or|not|by)\b|\||>|<|\(\)/.test(trimmed) && !trimmed.startsWith('http')) {
+                return escapeHtml(val)
+                    .replace(/\b(and|or|not|by|count)\b/g, '<span class="tok-op">$1</span>')
+                    .replace(/(\||&gt;|&lt;)/g, '<span class="tok-op">$1</span>')
+                    .replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
+            }
+
+            // Unquoted strings / URLs / tags
+            return `<span class="tok-str">${escapeHtml(val)}</span>`;
+        }
+
+        function highlightYamlLine(line) {
+            if (!line.trim()) return ' ';
+
+            // Comment line
+            if (/^\s*#/.test(line)) {
+                return `<span class="tok-comment">${escapeHtml(line)}</span>`;
+            }
+
+            // List item ("    - value")
+            const listMatch = line.match(/^(\s*)(-)(\s+)(.*)$/);
+            if (listMatch) {
+                const [, indent, dash, space, rest] = listMatch;
+                return `${escapeHtml(indent)}<span class="tok-dash">${dash}</span>${escapeHtml(space)}${highlightYamlValue(rest)}`;
+            }
+
+            // Key-value ("    TargetImage|endswith: value")
+            const kvMatch = line.match(/^(\s*)([^:\s#][^:]*)(\s*:\s*)(.*)$/);
+            if (kvMatch) {
+                const [, indent, rawKey, colon, rest] = kvMatch;
+                let formattedKey;
+                if (rawKey.includes('|')) {
+                    const [baseKey, ...mods] = rawKey.split('|');
+                    formattedKey = `<span class="tok-key">${escapeHtml(baseKey)}</span><span class="tok-mod">|${escapeHtml(mods.join('|'))}</span>`;
+                } else {
+                    formattedKey = `<span class="tok-key">${escapeHtml(rawKey)}</span>`;
+                }
+                return `${escapeHtml(indent)}${formattedKey}<span class="tok-punct">${escapeHtml(colon)}</span>${highlightYamlValue(rest)}`;
+            }
+
+            return escapeHtml(line);
+        }
+
+        function renderYamlTable(ruleKey, tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            const lines = SIGMA_RULES[ruleKey].split('\n');
+            const rowsHtml = lines.map((line, index) => {
+                const lineNum = index + 1;
+                return `<tr><td class="yaml-line-num">${lineNum}</td><td class="yaml-line-code">${highlightYamlLine(line)}</td></tr>`;
+            }).join('');
+            tbody.innerHTML = rowsHtml;
+        }
+
+        renderYamlTable('rule1', 'tbody-rule1');
+        renderYamlTable('rule2', 'tbody-rule2');
+
+        /* ==========================================================================
+           3. Clipboard & File Download Utilities
+           ========================================================================== */
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Copy failed:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('visible');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 2200);
+        }
+
+        function copyYamlRule(ruleKey, btn) {
+            const rawYaml = SIGMA_RULES[ruleKey];
+            if (!rawYaml) return;
+
+            copyToClipboard(rawYaml);
+            const label = btn.querySelector('span');
+            const originalText = label.textContent;
+            btn.classList.add('copied');
+            label.textContent = 'Copied!';
+            showToast('Sigma YAML copied to clipboard');
+
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                label.textContent = originalText;
+            }, 2000);
+        }
+
+        function downloadYamlRule(ruleKey, filename) {
+            const rawYaml = SIGMA_RULES[ruleKey];
+            if (!rawYaml) return;
+
+            const blob = new Blob([rawYaml + '\n'], { type: 'application/x-yaml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded ${filename}`);
+        }
+
+        // Copy full standalone HTML source for GitHub Pages deployment
+        document.getElementById('copyHtmlBtn').addEventListener('click', () => {
+            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            copyToClipboard(fullHtml);
+            const label = document.getElementById('copyHtmlLabel');
+            label.textContent = 'HTML Copied!';
+            showToast('Full standalone index.html copied to clipboard');
+            setTimeout(() => {
+                label.textContent = 'Copy Page HTML';
+            }, 2200);
+        });
+
+        /* ==========================================================================
+           4. Light / Dark Mode Toggle
+           ========================================================================== */
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeLabel = document.getElementById('themeLabel');
+        const iconSun = document.getElementById('iconSun');
+        const iconMoon = document.getElementById('iconMoon');
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+            iconSun.style.display = isDark ? 'block' : 'none';
+            iconMoon.style.display = isDark ? 'none' : 'block';
+        });
+
+        /* ==========================================================================
+           5. Interactive Table of Contents & Scroll-Spy
+           ========================================================================== */
+        const tocToggle = document.getElementById('tocToggle');
+        const tocList = document.getElementById('tocList');
+        const tocChevron = document.getElementById('tocChevron');
+
+        tocToggle.addEventListener('click', () => {
+            if (window.innerWidth < 960) {
+                const isCollapsed = tocList.classList.toggle('collapsed');
+                tocChevron.style.transform = isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+            }
+        });
+
+        const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+        const sectionIds = tocLinks.map(link => link.getAttribute('data-target'));
+        const sections = sectionIds.map(id => document.getElementById(id)).filter(Boolean);
+
+        function updateActiveToc() {
+            const scrollPos = window.scrollY + 130;
+            let currentId = sections[0]?.id;
+
+            for (const section of sections) {
+                if (section.offsetTop <= scrollPos) {
+                    currentId = section.id;
+                }
+            }
+
+            tocLinks.forEach(link => {
+                if (link.getAttribute('data-target') === currentId) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', updateActiveToc, { passive: true });
+        updateActiveToc();
+    </script>
+</body>
+</html>
