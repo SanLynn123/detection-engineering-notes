@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detecting Cobalt Strike Beacons with Sigma: Process Injection &amp; Network Telemetry</title>
-    <meta name="description" content="Practical Sigma detection rules for identifying Cobalt Strike remote thread injection (Sysmon Event ID 8) and HTTP beacon proxy patterns.">
+    <title>Threat Hunting with KQL: Detecting Lateral Movement via SMB and RDP</title>
+    <meta name="description" content="Practical KQL threat-hunting queries for identifying suspicious SMB and RDP lateral movement across Windows endpoints.">
     <style>
         /* ==========================================================================
            Design Tokens & Theme Variables (Zero External Dependencies)
@@ -33,7 +33,7 @@
             --btn-primary-text: #ffffff;
             --btn-hover: #e2e8f0;
 
-            /* YAML Syntax Highlighting - Light */
+            /* KQL Syntax Highlighting - Light */
             --syn-key: #0369a1;
             --syn-modifier: #6d28d9;
             --syn-string: #15803d;
@@ -75,7 +75,7 @@
             --btn-primary-text: #0b0e14;
             --btn-hover: #1e293b;
 
-            /* YAML Syntax Highlighting - Dark */
+            /* KQL Syntax Highlighting - Dark */
             --syn-key: #7dd3fc;
             --syn-modifier: #c4b5fd;
             --syn-string: #86efac;
@@ -367,7 +367,7 @@
         }
 
         /* ==========================================================================
-           YAML Code Card with Line Numbers & Action Bar
+           KQL Code Card with Line Numbers & Action Bar
            ========================================================================== */
         .yaml-card {
             margin: 1.5rem 0 2rem;
@@ -495,7 +495,7 @@
             background-color: color-mix(in srgb, var(--text-accent) 5%, transparent);
         }
 
-        /* YAML Token Classes */
+        /* KQL Token Classes */
         .tok-key { color: var(--syn-key); font-weight: 600; }
         .tok-mod { color: var(--syn-modifier); font-weight: 500; }
         .tok-str { color: var(--syn-string); }
@@ -699,7 +699,13 @@
             </a>
 
             <div class="nav-actions">
-               
+                <button type="button" id="copyHtmlBtn" class="nav-btn" title="Copy standalone HTML source for GitHub Pages">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <span id="copyHtmlLabel">💡 HTML</span>
+                </button>
 
                 <button type="button" id="themeToggleBtn" class="nav-btn" aria-label="Toggle light and dark theme">
                     <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -718,7 +724,7 @@
     <!-- Editorial Article Header -->
     <header class="article-header">
         <span class="category-kicker">DETECTION ENGINEERING // THREAT HUNTING</span>
-        <h1 class="article-title">Detecting Cobalt Strike Beacons with Sigma: Process Injection &amp; Network Telemetry</h1>
+        <h1 class="article-title">Threat Hunting with KQL: Detecting Lateral Movement via SMB and RDP</h1>
 
         <div class="meta-row">
             <div class="author-meta">
@@ -729,17 +735,15 @@
                 <span>•</span>
                 <time datetime="2026-11-27">Published Nov 27, 2026</time>
                 <span>•</span>
-                <span>4 min read</span>
+                <span>6 min read</span>
             </div>
 
             <div class="mitre-badges" aria-label="MITRE ATT&CK Techniques">
-                <a href="https://attack.mitre.org/techniques/T1055/001/" target="_blank" rel="noopener noreferrer" class="mitre-tag" title="Process Injection: Dynamic-link Library Injection">
-                    <span>ATT&amp;CK</span>
-                    <span>T1055.001</span>
+                <a href="https://attack.mitre.org/techniques/T1021/002/" target="_blank" rel="noopener noreferrer" class="mitre-tag">
+                    <span>ATT&amp;CK</span><span>T1021.002</span>
                 </a>
-                <a href="https://attack.mitre.org/techniques/T1071/001/" target="_blank" rel="noopener noreferrer" class="mitre-tag" title="Application Layer Protocol: Web Protocols">
-                    <span>ATT&amp;CK</span>
-                    <span>T1071.001</span>
+                <a href="https://attack.mitre.org/techniques/T1021/001/" target="_blank" rel="noopener noreferrer" class="mitre-tag">
+                    <span>ATT&amp;CK</span><span>T1021.001</span>
                 </a>
             </div>
         </div>
@@ -751,112 +755,103 @@
         <!-- Main Prose Content -->
         <main class="prose" id="articleBody">
             <p id="overview">
-                Sigma rules evaluate single events or aggregations rather than multi-log cross-source correlations out of the box, so the cleanest way to detect <strong>Cobalt Strike beacons</strong> is with separate Sigma rules for <strong>process injection / staging</strong> and <strong>network telemetry</strong> (or named pipes/beaconing patterns), correlated in your SIEM.
+                Lateral movement is the activity of moving from one system to another after an initial foothold has been established. In Windows environments, <strong>Server Message Block (SMB)</strong> and <strong>Remote Desktop Protocol (RDP)</strong> are legitimate administration mechanisms that can also be abused by an intruder. This makes them useful hunting pivots: the objective is not to alert on every connection, but to find unusual source-to-destination relationships, account usage and remote logon patterns.
             </p>
-
-            <!-- Section 1 -->
-            <h2 id="process-injection">
-                <span>1. Process Injection &amp; SpawnTo (Sysmon Event ID 8)</span>
-                <a href="#process-injection" class="anchor-hash" aria-label="Permalink to Section 1">#</a>
-            </h2>
-
             <p>
-                Cobalt Strike commonly injects post-exploitation threads or beacon payloads into target processes—frequently <code class="inline">dllhost.exe</code>, <code class="inline">svchost.exe</code>, or <code class="inline">rundll32.exe</code>—using remote threads. Note that in standard Sigma, <code class="inline">CreateRemoteThread</code> evaluates individual Sysmon Event ID 8 records.
+                The queries below use the Microsoft Defender XDR Advanced Hunting schema and can also be adapted for Microsoft Sentinel environments that ingest the corresponding Defender tables. They are designed as starting points for analyst-led hunting, not as standalone proof of compromise.
             </p>
 
-            <!-- YAML Block 1 -->
+            <h2 id="smb-hunting"><span>1. Hunting SMB-Based Lateral Movement (TCP/445)</span><a href="#smb-hunting" class="anchor-hash">#</a></h2>
+            <p>
+                SMB is commonly used for file sharing, remote administration and access to administrative shares such as <code class="inline">ADMIN$</code> and <code class="inline">C$</code>. An attacker with valid credentials may use SMB to access another endpoint, transfer tools or stage payloads. A useful first pivot is to identify endpoints initiating successful connections to TCP port <code class="inline">445</code>, then look for hosts that contact an unusually large number of internal systems.
+            </p>
+            <p>
+                The following query summarizes successful SMB connections by source device and destination. It is a discovery query: review the destination count, destination list and account context rather than treating a high count as malicious by itself.
+            </p>
+
             <div class="yaml-card" data-rule-key="rule1">
                 <div class="yaml-card-header">
-                    <div class="yaml-file-info">
-                        <span class="lang-pill">YAML</span>
-                        <span class="yaml-filename">cobalt_strike_remote_thread_injection.yml</span>
-                    </div>
+                    <div class="yaml-file-info"><span class="lang-pill">KQL</span><span class="yaml-filename">hunt_smb_connections_by_source.kql</span></div>
                     <div class="yaml-actions">
-                        <button type="button" class="code-btn" onclick="copyYamlRule('rule1', this)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
-                            <span>Copy YAML</span>
-                        </button>
-                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule1', 'cobalt_strike_remote_thread_injection.yml')">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="7 10 12 15 17 10"></polyline>
-                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                            </svg>
-                            <span>Download .yml</span>
-                        </button>
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule1', this)"><span>Copy KQL</span></button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule1', 'hunt_smb_connections_by_source.kql')"><span>Download .kql</span></button>
                     </div>
                 </div>
-                <div class="yaml-body">
-                    <table class="yaml-table" aria-label="Sigma rule for Cobalt Strike remote thread injection">
-                        <tbody id="tbody-rule1"></tbody>
-                    </table>
-                </div>
+                <div class="yaml-body"><table class="yaml-table" aria-label="KQL query for SMB connections"><tbody id="tbody-rule1"></tbody></table></div>
             </div>
-
-            <!-- Section 2 -->
-            <h2 id="network-telemetry">
-                <span>2. Network Telemetry &amp; Beacon Indicators (Proxy / Web / Network Logs)</span>
-                <a href="#network-telemetry" class="anchor-hash" aria-label="Permalink to Section 2">#</a>
-            </h2>
 
             <p>
-                Because threat actors often customize Malleable C2 profiles, default URIs, User-Agents, or JARM/JA3 hashes alone can miss tuned beacons or trigger on legitimate traffic. Combining suspicious HTTP/HTTPS patterns with high-frequency or periodic connection behavior improves fidelity.
+                A second pivot is authentication. Windows network logons (commonly Logon Type 3) can provide account context for remote access. The query below looks for successful network logons and summarizes the systems each account accessed. Validate the field values and event coverage in your tenant before operationalizing it.
             </p>
 
-            <!-- YAML Block 2 -->
             <div class="yaml-card" data-rule-key="rule2">
                 <div class="yaml-card-header">
-                    <div class="yaml-file-info">
-                        <span class="lang-pill">YAML</span>
-                        <span class="yaml-filename">cobalt_strike_http_beacon_rate.yml</span>
-                    </div>
+                    <div class="yaml-file-info"><span class="lang-pill">KQL</span><span class="yaml-filename">hunt_smb_network_logons_by_account.kql</span></div>
                     <div class="yaml-actions">
-                        <button type="button" class="code-btn" onclick="copyYamlRule('rule2', this)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
-                            <span>Copy YAML</span>
-                        </button>
-                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule2', 'cobalt_strike_http_beacon_rate.yml')">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="7 10 12 15 17 10"></polyline>
-                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                            </svg>
-                            <span>Download .yml</span>
-                        </button>
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule2', this)"><span>Copy KQL</span></button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule2', 'hunt_smb_network_logons_by_account.kql')"><span>Download .kql</span></button>
                     </div>
                 </div>
-                <div class="yaml-body">
-                    <table class="yaml-table" aria-label="Sigma rule for Cobalt Strike HTTP beacon pattern and request rate">
-                        <tbody id="tbody-rule2"></tbody>
-                    </table>
-                </div>
+                <div class="yaml-body"><table class="yaml-table" aria-label="KQL query for SMB-related network logons"><tbody id="tbody-rule2"></tbody></table></div>
             </div>
 
-            <!-- Section 3 -->
-            <h2 id="tuning-notes">
-                <span>Tuning &amp; Operational Notes</span>
-                <a href="#tuning-notes" class="anchor-hash" aria-label="Permalink to Section 3">#</a>
-            </h2>
+            <h2 id="rdp-hunting"><span>2. Hunting RDP-Based Lateral Movement (TCP/3389)</span><a href="#rdp-hunting" class="anchor-hash">#</a></h2>
+            <p>
+                RDP provides interactive remote access and is frequently used by administrators and support teams. During an intrusion, a compromised account may be used to connect to servers or workstations that the account does not normally access. A successful Remote Interactive logon is therefore a useful hunting signal, especially when the source device, target device or account is unusual.
+            </p>
+            <p>
+                This query identifies successful remote-interactive logons and summarizes the source IPs and target devices associated with each account. The <code class="inline">RemoteIP</code> field may be empty or unavailable for some event types; investigate the raw events when source context is missing.
+            </p>
 
+            <div class="yaml-card" data-rule-key="rule3">
+                <div class="yaml-card-header">
+                    <div class="yaml-file-info"><span class="lang-pill">KQL</span><span class="yaml-filename">hunt_rdp_remote_interactive_logons.kql</span></div>
+                    <div class="yaml-actions">
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule3', this)"><span>Copy KQL</span></button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule3', 'hunt_rdp_remote_interactive_logons.kql')"><span>Download .kql</span></button>
+                    </div>
+                </div>
+                <div class="yaml-body"><table class="yaml-table" aria-label="KQL query for RDP remote interactive logons"><tbody id="tbody-rule3"></tbody></table></div>
+            </div>
+
+            <p>
+                To look for accounts reaching multiple endpoints over RDP in a short period, aggregate the successful logons by account and source IP. This can help surface a credential being reused across several systems. It is particularly useful when compared with a known administrative baseline or a change-management window.
+            </p>
+
+            <div class="yaml-card" data-rule-key="rule4">
+                <div class="yaml-card-header">
+                    <div class="yaml-file-info"><span class="lang-pill">KQL</span><span class="yaml-filename">hunt_rdp_multi_host_account_activity.kql</span></div>
+                    <div class="yaml-actions">
+                        <button type="button" class="code-btn" onclick="copyYamlRule('rule4', this)"><span>Copy KQL</span></button>
+                        <button type="button" class="code-btn" onclick="downloadYamlRule('rule4', 'hunt_rdp_multi_host_account_activity.kql')"><span>Download .kql</span></button>
+                    </div>
+                </div>
+                <div class="yaml-body"><table class="yaml-table" aria-label="KQL query for RDP account movement across hosts"><tbody id="tbody-rule4"></tbody></table></div>
+            </div>
+
+            <h2 id="investigation"><span>3. Analyst Workflow: Turning Matches into an Investigation</span><a href="#investigation" class="anchor-hash">#</a></h2>
+            <p>
+                A useful hunt should produce a defensible investigation path, not just a list of rows. Start with the source endpoint and account, identify the destination systems, and establish whether the activity is expected. Check whether the source is an approved jump server, management workstation or vulnerability scanner. Then inspect the surrounding authentication events, process activity and endpoint alerts to understand what happened immediately before and after the remote connection.
+            </p>
+            <p>
+                For a suspicious SMB connection, examine whether the account accessed administrative shares, whether remote service creation or scheduled-task activity followed, and whether an executable appeared on the destination. For RDP, review the logon time, source address, account privilege, interactive session activity and any subsequent process execution. Correlating these signals helps distinguish routine administration from possible hands-on-keyboard activity.
+            </p>
+
+            <h2 id="tuning-notes"><span>Tuning &amp; Operational Notes</span><a href="#tuning-notes" class="anchor-hash">#</a></h2>
             <div class="ops-callout">
                 <ul>
-                    <li>
-                        <strong>Field names vary by log source:</strong> Adjust <code class="inline">TargetImage</code>, <code class="inline">SourceImage</code>, <code class="inline">cs-uri-stem</code>, <code class="inline">c-useragent</code>, and <code class="inline">c-ip</code> to match your Sysmon, EDR, Zeek, or web proxy schema before converting with <code class="inline">sigma</code> / <code class="inline">pySigma</code>.
-                    </li>
-                    <li>
-                        <strong>Add named pipe and staging coverage:</strong> Cobalt Strike SMB/post-exploitation modules frequently create pipes such as <code class="inline">\msagent_*</code>, <code class="inline">\postex_*</code>, or <code class="inline">\MSSE-*</code> (Sysmon Event ID 17) and launch <code class="inline">rundll32.exe</code> with no arguments (Sysmon Event ID 1)—worth adding as companion rules.
-                    </li>
-                    <li>
-                        <strong>Correlate across layers:</strong> Treat single-signal matches as hunting or medium-severity alerts until you verify process lineage, memory artifacts, or beaconing intervals (such as Zeek/RITA periodicity scores).
-                    </li>
+                    <li><strong>Confirm the data source:</strong> These examples target Microsoft Defender XDR tables such as <code class="inline">DeviceNetworkEvents</code> and <code class="inline">DeviceLogonEvents</code>. They are not drop-in queries for every Sentinel workspace. If your data is in Windows Security Events, use the relevant event table and map the fields accordingly.</li>
+                    <li><strong>Validate schema and action values:</strong> Check the available <code class="inline">ActionType</code>, <code class="inline">LogonType</code>, device and IP fields in your tenant. Sensor coverage, onboarding state and event retention affect what the hunt can see.</li>
+                    <li><strong>Build a baseline:</strong> IT support teams, software deployment tools, backup platforms and jump servers can legitimately generate SMB/RDP activity. Exclusions should be based on verified asset and account ownership, not broad assumptions.</li>
+                    <li><strong>Correlate multiple signals:</strong> A connection to TCP/445 or a successful RDP logon is not proof of lateral movement. Increase confidence by correlating unusual authentication, remote execution, process creation, privilege use and endpoint detections.</li>
+                    <li><strong>Use a bounded time range:</strong> Adjust the lookback window to your hunting objective and environment size. Shorter windows help investigate a specific incident; longer windows can reveal recurring access patterns.</li>
                 </ul>
             </div>
+
+            <h2 id="conclusion"><span>4. Conclusion</span><a href="#conclusion" class="anchor-hash">#</a></h2>
+            <p>
+                SMB and RDP are essential parts of many Windows environments, which is precisely why they deserve careful monitoring. Effective threat hunting does not depend on treating every remote connection as hostile. It depends on understanding normal administration patterns, finding deviations, and validating those deviations with endpoint and identity evidence. KQL provides a practical way to turn that telemetry into repeatable investigative leads.
+            </p>
         </main>
 
         <!-- Sticky / Collapsible Table of Contents Sidebar -->
@@ -871,23 +866,25 @@
 
                 <ul class="toc-list" id="tocList">
                     <li><a href="#overview" class="toc-link active" data-target="overview">Overview</a></li>
-                    <li><a href="#process-injection" class="toc-link" data-target="process-injection">1. Process Injection &amp; SpawnTo</a></li>
-                    <li><a href="#network-telemetry" class="toc-link" data-target="network-telemetry">2. Network Telemetry &amp; Beacons</a></li>
+                    <li><a href="#smb-hunting" class="toc-link" data-target="smb-hunting">1. SMB Lateral Movement</a></li>
+                    <li><a href="#rdp-hunting" class="toc-link" data-target="rdp-hunting">2. RDP Lateral Movement</a></li>
+                    <li><a href="#investigation" class="toc-link" data-target="investigation">3. Analyst Workflow</a></li>
                     <li><a href="#tuning-notes" class="toc-link" data-target="tuning-notes">Tuning &amp; Operational Notes</a></li>
+                    <li><a href="#conclusion" class="toc-link" data-target="conclusion">4. Conclusion</a></li>
                 </ul>
 
                 <div class="toc-meta-footer">
                     <div class="toc-meta-row">
                         <span>Rules Included</span>
-                        <span class="toc-meta-val">2 Sigma YAML</span>
+                        <span class="toc-meta-val">4 KQL Queries</span>
                     </div>
                     <div class="toc-meta-row">
                         <span>Log Sources</span>
-                        <span class="toc-meta-val">Sysmon / Proxy</span>
+                        <span class="toc-meta-val">Defender XDR</span>
                     </div>
                     <div class="toc-meta-row">
                         <span>Severity Level</span>
-                        <span class="toc-meta-val">Medium</span>
+                        <span class="toc-meta-val">Hunting</span>
                     </div>
                 </div>
             </div>
@@ -897,7 +894,7 @@
 
     <!-- Clean Editorial Footer -->
     <footer class="article-footer">
-        <span>Detection Engineering &amp; Threat Hunting • Sigma Rule Reference</span>
+        <span>Detection Engineering &amp; Threat Hunting • KQL Query Reference</span>
         <span>Self-contained single-file HTML • Ready for GitHub Pages</span>
     </footer>
 
@@ -906,82 +903,61 @@
 
     <script>
         /* ==========================================================================
-           1. Raw Sigma YAML Rule Definitions
+           1. Raw KQL Query Definitions
            ========================================================================== */
         const SIGMA_RULES = {
-            rule1: `title: Potential Cobalt Strike Remote Thread Injection
-id: 8b6e7c44-4b2a-4c39-9b4a-5c1e8f0d2a11
-status: experimental
-description: Detects remote thread creation into common Cobalt Strike injection and spawnto target processes from non-standard source binaries.
-references:
-    - https://attack.mitre.org/techniques/T1055/001/
-    - https://thedfirreport.com/2021/08/29/cobalt-strike-a-defenders-guide/
-author: Detection Engineering
-date: 2026/11/27
-tags:
-    - attack.defense_evasion
-    - attack.privilege_escalation
-    - attack.t1055
-    - attack.t1055.001
-logsource:
-    product: windows
-    category: create_remote_thread
-detection:
-    selection_target:
-        TargetImage|endswith:
-            - '\\dllhost.exe'
-            - '\\rundll32.exe'
-            - '\\svchost.exe'
-    filter_legitimate_source:
-        SourceImage|endswith:
-            - '\\svchost.exe'
-            - '\\services.exe'
-            - '\\lsass.exe'
-            - '\\csrss.exe'
-            - '\\wininit.exe'
-    filter_known_edr:
-        SourceImage|startswith:
-            - 'C:\\Program Files\\'
-            - 'C:\\Program Files (x86)\\'
-    condition: selection_target and not filter_legitimate_source and not filter_known_edr
-falsepositives:
-    - Legitimate administrative tools, debuggers, or endpoint security agents injecting threads into system processes.
-    - Custom software updaters or COM/RPC activity.
-level: medium`,
-
-            rule2: `title: Potential Cobalt Strike HTTP Beacon Pattern and High Request Rate
-id: 3f9a1c82-7d54-4a2b-8e1c-9a6b4d2e7f01
-status: experimental
-description: Detects web or proxy telemetry matching common default Cobalt Strike beacon URIs or spoofed IE11 user-agents paired with elevated request volume from a single client.
-references:
-    - https://attack.mitre.org/techniques/T1071/001/
-    - https://www.sekoia.com/blog/hunting-and-detecting-cobalt-strike
-author: Detection Engineering
-date: 2026/11/27
-tags:
-    - attack.command_and_control
-    - attack.t1071
-    - attack.t1071.001
-logsource:
-    category: proxy
-detection:
-    selection_indicators:
-        cs-uri-stem|contains:
-            - '/jquery-3.3.1.min.js'
-            - '/jquery-3.3.1.min.map'
-            - '/submit.php'
-            - '/pixel.gif'
-        c-useragent|contains:
-            - 'Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0)'
-    timeframe: 5m
-    condition: selection_indicators | count() by c-ip > 100
-falsepositives:
-    - Legitimate web applications serving jQuery assets or older IE11 compatibility user-agents behind a shared NAT or proxy.
-level: medium`
+            rule1: `DeviceNetworkEvents
+| where Timestamp > ago(7d)
+| where Protocol =~ "Tcp" and RemotePort == 445
+| where ActionType == "ConnectionSuccess"
+| summarize
+    ConnectionCount = count(),
+    DistinctDestinations = dcount(RemoteIP),
+    DestinationIPs = make_set(RemoteIP, 50),
+    Accounts = make_set(InitiatingProcessAccountName, 20)
+    by DeviceName, bin(Timestamp, 1h)
+| where DistinctDestinations >= 5
+| order by DistinctDestinations desc, ConnectionCount desc`,
+            rule2: `DeviceLogonEvents
+| where Timestamp > ago(7d)
+| where ActionType == "LogonSuccess"
+| where LogonType == "Network"
+| summarize
+    SuccessfulNetworkLogons = count(),
+    TargetDevices = make_set(DeviceName, 50),
+    SourceDevices = make_set(RemoteDeviceName, 20),
+    SourceIPs = make_set(RemoteIP, 20)
+    by AccountDomain, AccountName, bin(Timestamp, 1h)
+| where SuccessfulNetworkLogons >= 10
+| order by SuccessfulNetworkLogons desc`,
+            rule3: `DeviceLogonEvents
+| where Timestamp > ago(7d)
+| where ActionType == "LogonSuccess"
+| where LogonType == "RemoteInteractive"
+| project
+    Timestamp,
+    DeviceName,
+    AccountDomain,
+    AccountName,
+    RemoteIP,
+    RemoteDeviceName,
+    IsLocalAdmin
+| order by Timestamp desc`,
+            rule4: `DeviceLogonEvents
+| where Timestamp > ago(24h)
+| where ActionType == "LogonSuccess"
+| where LogonType == "RemoteInteractive"
+| summarize
+    SuccessfulRdpLogons = count(),
+    DistinctTargetDevices = dcount(DeviceName),
+    TargetDevices = make_set(DeviceName, 50)
+    by AccountDomain, AccountName, RemoteIP, bin(Timestamp, 1h)
+| where DistinctTargetDevices >= 3
+| order by DistinctTargetDevices desc, SuccessfulRdpLogons desc`
         };
 
         /* ==========================================================================
-           2. YAML Syntax Tokenizer & Line-Numbered Renderer
+           2. KQL Syntax Tokenizer & Line-Numbered Renderer
            ========================================================================== */
         function escapeHtml(str) {
             return str
@@ -990,90 +966,46 @@ level: medium`
                 .replace(/>/g, '&gt;');
         }
 
-        function highlightYamlValue(val) {
-            const trimmed = val.trim();
-            if (!trimmed) return escapeHtml(val);
-
-            // Single-quoted strings
-            if (/^'.*'$/.test(trimmed)) {
-                return val.replace(/^(\s*)('.*')(\s*)$/, (_, pre, str, post) =>
-                    `${escapeHtml(pre)}<span class="tok-str">${escapeHtml(str)}</span>${escapeHtml(post)}`
-                );
-            }
-
-            // Double-quoted strings
-            if (/^".*"$/.test(trimmed)) {
-                return val.replace(/^(\s*)(".*")(\s*)$/, (_, pre, str, post) =>
-                    `${escapeHtml(pre)}<span class="tok-str">${escapeHtml(str)}</span>${escapeHtml(post)}`
-                );
-            }
-
-            // Booleans / Null
-            if (/^(true|false|yes|no|null|~)$/i.test(trimmed)) {
-                return `<span class="tok-bool">${escapeHtml(val)}</span>`;
-            }
-
-            // Dates (YYYY/MM/DD), Timeframes (5m), or Numbers
-            if (/^(\d+(\.\d+)?|\d{4}\/\d{2}\/\d{2}|\d+[smhd])$/.test(trimmed)) {
-                return `<span class="tok-num">${escapeHtml(val)}</span>`;
-            }
-
-            // Sigma condition operators (and, or, not, by, count(), |, >, <)
-            if (/\b(and|or|not|by)\b|\||>|<|\(\)/.test(trimmed) && !trimmed.startsWith('http')) {
-                return escapeHtml(val)
-                    .replace(/\b(and|or|not|by|count)\b/g, '<span class="tok-op">$1</span>')
-                    .replace(/(\||&gt;|&lt;)/g, '<span class="tok-op">$1</span>')
-                    .replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-            }
-
-            // Unquoted strings / URLs / tags
-            return `<span class="tok-str">${escapeHtml(val)}</span>`;
-        }
-
-        function highlightYamlLine(line) {
+        function highlightKqlLine(line) {
             if (!line.trim()) return ' ';
-
-            // Comment line
-            if (/^\s*#/.test(line)) {
+            if (/^\s*\/\//.test(line)) {
                 return `<span class="tok-comment">${escapeHtml(line)}</span>`;
             }
 
-            // List item ("    - value")
-            const listMatch = line.match(/^(\s*)(-)(\s+)(.*)$/);
-            if (listMatch) {
-                const [, indent, dash, space, rest] = listMatch;
-                return `${escapeHtml(indent)}<span class="tok-dash">${dash}</span>${escapeHtml(space)}${highlightYamlValue(rest)}`;
+            // Tokenize strings, comments, identifiers, numbers and KQL operators.
+            const tokenPattern = /(\/\/.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:and|or|not|in|between|contains|contains_cs|has|has_any|startswith|endswith|matches regex|like|==|!=|>=|<=|=~|!~)\b|\b(?:where|summarize|project|project-away|extend|join|union|let|order|by|asc|desc|top|take|limit|distinct|count|render|as|on|kind|with|make_set|dcount|bin|ago|now|datetime|todatetime|tostring|toint|tolower|toupper|iff|case|coalesce|pack|pack_array|parse_json|mv-expand|evaluate)\b|\b\d+(?:\.\d+)?\b|\|\+|\|\-|\|\*|\||[=<>!]+|[,().\[\]])/gi;
+            let output = '';
+            let last = 0;
+            for (const match of line.matchAll(tokenPattern)) {
+                const token = match[0];
+                const index = match.index;
+                output += escapeHtml(line.slice(last, index));
+                let cls = 'tok-punct';
+                if (token.startsWith('//')) cls = 'tok-comment';
+                else if (token.startsWith('"') || token.startsWith("'")) cls = 'tok-str';
+                else if (/^\d/.test(token)) cls = 'tok-num';
+                else if (/^(and|or|not|in|between|contains|contains_cs|has|has_any|startswith|endswith|matches regex|like|==|!=|>=|<=|=~|!~|[=<>!]+)$/i.test(token)) cls = 'tok-op';
+                else if (/^(where|summarize|project|project-away|extend|join|union|let|order|by|asc|desc|top|take|limit|distinct|count|render|as|on|kind|with|make_set|dcount|bin|ago|now|datetime|todatetime|tostring|toint|tolower|toupper|iff|case|coalesce|pack|pack_array|parse_json|mv-expand|evaluate)$/i.test(token)) cls = 'tok-mod';
+                else if (token === '|') cls = 'tok-op';
+                output += `<span class="${cls}">${escapeHtml(token)}</span>`;
+                last = index + token.length;
             }
-
-            // Key-value ("    TargetImage|endswith: value")
-            const kvMatch = line.match(/^(\s*)([^:\s#][^:]*)(\s*:\s*)(.*)$/);
-            if (kvMatch) {
-                const [, indent, rawKey, colon, rest] = kvMatch;
-                let formattedKey;
-                if (rawKey.includes('|')) {
-                    const [baseKey, ...mods] = rawKey.split('|');
-                    formattedKey = `<span class="tok-key">${escapeHtml(baseKey)}</span><span class="tok-mod">|${escapeHtml(mods.join('|'))}</span>`;
-                } else {
-                    formattedKey = `<span class="tok-key">${escapeHtml(rawKey)}</span>`;
-                }
-                return `${escapeHtml(indent)}${formattedKey}<span class="tok-punct">${escapeHtml(colon)}</span>${highlightYamlValue(rest)}`;
-            }
-
-            return escapeHtml(line);
+            output += escapeHtml(line.slice(last));
+            return output;
         }
 
-        function renderYamlTable(ruleKey, tbodyId) {
+        function renderKqlTable(ruleKey, tbodyId) {
             const tbody = document.getElementById(tbodyId);
             const lines = SIGMA_RULES[ruleKey].split('\n');
-            const rowsHtml = lines.map((line, index) => {
-                const lineNum = index + 1;
-                return `<tr><td class="yaml-line-num">${lineNum}</td><td class="yaml-line-code">${highlightYamlLine(line)}</td></tr>`;
-            }).join('');
-            tbody.innerHTML = rowsHtml;
+            tbody.innerHTML = lines.map((line, index) =>
+                `<tr><td class="yaml-line-num">${index + 1}</td><td class="yaml-line-code">${highlightKqlLine(line)}</td></tr>`
+            ).join('');
         }
 
-        renderYamlTable('rule1', 'tbody-rule1');
-        renderYamlTable('rule2', 'tbody-rule2');
+        renderKqlTable('rule1', 'tbody-rule1');
+        renderKqlTable('rule2', 'tbody-rule2');
+        renderKqlTable('rule3', 'tbody-rule3');
+        renderKqlTable('rule4', 'tbody-rule4');
 
         /* ==========================================================================
            3. Clipboard & File Download Utilities
@@ -1113,7 +1045,7 @@ level: medium`
             const originalText = label.textContent;
             btn.classList.add('copied');
             label.textContent = 'Copied!';
-            showToast('Sigma YAML copied to clipboard');
+            showToast('KQL query copied to clipboard');
 
             setTimeout(() => {
                 btn.classList.remove('copied');
@@ -1138,7 +1070,7 @@ level: medium`
         }
 
         // Copy full standalone HTML source for GitHub Pages deployment
-        document.getElementById('copyHtmlBtn').addEventListener('click', () => {
+     /*   document.getElementById('copyHtmlBtn').addEventListener('click', () => {
             const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
             copyToClipboard(fullHtml);
             const label = document.getElementById('copyHtmlLabel');
@@ -1148,7 +1080,7 @@ level: medium`
                 label.textContent = 'Copy Page HTML';
             }, 2200);
         });
-
+     */ 
         /* ==========================================================================
            4. Light / Dark Mode Toggle
            ========================================================================== */
