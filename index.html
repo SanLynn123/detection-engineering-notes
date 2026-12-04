@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detection Engineering Notes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <h1><span class="prompt">&gt;_</span> detection-engineering-notes</h1>
+        <a href="https://github.com/SanLynn123/detection-engineering-notes" target="_blank" class="github-link">GitHub Repo ↗</a>
+      </div>
+      <p class="subtitle">Detection engineering, threat hunting, and defensive security notes.</p>
+
+      <div class="controls">
+        <input type="text" id="search-input" placeholder="Search titles, tags, or keywords..." aria-label="Search posts">
+        <div id="category-filters" class="filter-pills">
+          <button class="pill active" data-category="All">All</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="blog-feed" class="post-grid">
+      <p class="loading">Loading notes...</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Maintained by SanLynn123 • Hosted on GitHub Pages</p>
+    </div>
+  </footer>
+
+  <script>
+    let allPosts = [];
+    let activeCategory = 'All';
+
+    const feedEl = document.getElementById('blog-feed');
+    const searchEl = document.getElementById('search-input');
+    const filtersEl = document.getElementById('category-filters');
+
+    fetch('posts.json')
+      .then(res => res.json())
+      .then(posts => {
+        allPosts = posts.sort((a, b) => new Date(b.date) - new Date(a.date));
+        renderCategories(allPosts);
+        renderPosts();
+      })
+      .catch(err => {
+        feedEl.innerHTML = `<p class="error">Failed to load posts.json.</p>`;
+        console.error(err);
+      });
+
+    function renderCategories(posts) {
+      const categories = ['All', ...new Set(posts.map(p => p.category))];
+      filtersEl.innerHTML = categories.map(cat => `
+        <button class="pill ${cat === activeCategory ? 'active' : ''}" data-category="${cat}">
+          ${cat}
+        </button>
+      `).join('');
+
+      filtersEl.querySelectorAll('.pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.category;
+          filtersEl.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderPosts();
+        });
+      });
+    }
+
+    function renderPosts() {
+      const query = searchEl.value.toLowerCase().trim();
+      const filtered = allPosts.filter(post => {
+        const matchesCat = activeCategory === 'All' || post.category === activeCategory;
+        const matchesSearch = !query ||
+          post.title.toLowerCase().includes(query) ||
+          post.summary.toLowerCase().includes(query) ||
+          (post.tags && post.tags.some(t => t.toLowerCase().includes(query)));
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        feedEl.innerHTML = `<p class="empty">No matching notes found.</p>`;
+        return;
+      }
+
+      feedEl.innerHTML = filtered.map(post => `
+        <article class="post-card">
+          <div class="card-meta">
+            <span class="badge">${post.category}</span>
+            <time datetime="${post.date}">${post.date}</time>
+          </div>
+          <h2><a href="${post.file}">${post.title}</a></h2>
+          <p>${post.summary}</p>
+          ${post.tags ? `
+            <div class="tags">
+              ${post.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+    }
+
+    searchEl.addEventListener('input', renderPosts);
+  </script>
+</body>
+</html>

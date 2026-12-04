@@ -1,0 +1,34 @@
+[
+  {
+    "title": "KQL Threat Hunting",
+    "file": "entry1.html",
+    "date": "2026-12-01",
+    "category": "Threat Hunting",
+    "summary": "Notes and queries for KQL threat hunting.",
+    "tags": ["KQL", "Threat-Hunting"]
+  },
+  {
+    "title": "Active Directory Credential Extraction Techniques",
+    "file": "ad_credential_extraction_techniques.html",
+    "date": "2026-11-20",
+    "category": "Active Directory",
+    "summary": "Notes on Active Directory credential extraction techniques.",
+    "tags": ["Active-Directory", "Credential-Access"]
+  },
+  {
+    "title": "AI & Post-Quantum Cryptography Readiness",
+    "file": "ai_pqc_readiness_blog-v3.html",
+    "date": "2026-11-10",
+    "category": "Cryptography",
+    "summary": "Notes on AI and post-quantum cryptography readiness.",
+    "tags": ["PQC", "AI"]
+  },
+  {
+    "title": "Cyber Defense Re-Assembly",
+    "file": "cyber-defense-re-assembly.html",
+    "date": "2026-10-28",
+    "category": "Defense",
+    "summary": "Notes on cyber defense re-assembly.",
+    "tags": ["Blue-Team", "Defense"]
+  }
+]
