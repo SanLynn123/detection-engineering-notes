@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Cyber Defense Re-Assembly: four defensive pillars and an agent-governance plane, tied together by a policy-governed orchestrator, to detect, deceive and contain autonomous AI threats.">
+<title>The Cyber Defense Re-Assembly: Building Blocks Against Agentic AI | Technical Portfolio</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--glow:#e3edf7;--panel:#fff;--soft:#edf3f8;
+  --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+  --c1:#0b7f9b;--c2:#3b5bdb;--c3:#c77700;--c4:#c2255c;--c5:#6741d9;
+  --green:rgba(57,255,20,.45);--yellow:rgba(255,220,0,.5);--pink:rgba(255,105,180,.4);--blue:rgba(90,170,255,.3);
+  --shadow:0 12px 34px rgba(30,55,80,.08);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e131b;--glow:#1b2a3b;--panel:#161e2a;--soft:#1c2736;
+  --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+  --c1:#79d9ed;--c2:#91a7ff;--c3:#ffc078;--c4:#f783ac;--c5:#b197fc;
+  --green:rgba(57,255,20,.28);--yellow:rgba(255,220,0,.26);--pink:rgba(255,105,180,.26);--blue:rgba(90,170,255,.25);
+  --shadow:0 12px 34px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%) fixed;color:var(--text);
+  font:16px/1.5 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em}
+.page{width:min(940px,calc(100% - 36px));margin:0 auto;padding:42px 0 76px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:24px}
+.theme-toggle{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);padding:9px 15px;font:inherit;font-size:.9rem;font-weight:650;cursor:pointer;box-shadow:var(--shadow)}
+.theme-toggle:hover{border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.eyebrow{color:var(--accent);letter-spacing:.04em;font-size:.82rem;font-weight:750}
+h1{font-size:clamp(2.1rem,6vw,3.5rem);line-height:1.06;margin:12px 0 15px;letter-spacing:-.045em;font-weight:780}
+.subtitle{color:var(--muted);font-size:1.08rem;max-width:760px;margin:0 0 26px}
+.meta{color:var(--muted);font-size:.86rem;border-block:1px solid var(--line);padding:10px 0;margin-bottom:34px}
+h2{font-size:1.55rem;margin:1.7em 0 .42em;line-height:1.18;letter-spacing:-.025em}
+h3{font-size:1.1rem;margin:1.2em 0 .35em;line-height:1.25}
+p{margin:.5em 0}
+ul{padding-left:1.3rem;margin:.4em 0 .6em}
+li{padding:.1rem 0}
+.hl{padding:0 .18em .06em;border-radius:.22em}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+.callout,.card{background:var(--panel);border:1px solid var(--line);padding:16px 20px;border-radius:10px;margin:20px 0;box-shadow:var(--shadow)}
+.callout{border-left:4px solid var(--c1)}
+.callout.warn{border-left-color:var(--c3)}
+.scroll{overflow-x:auto}
+
+/* Diagram */
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:20px 0 8px;box-shadow:var(--shadow)}
+.diagram svg{display:block;width:100%;min-width:720px;height:auto;font-family:inherit}
+.diagram .t{font-size:15px;font-weight:720;fill:var(--text)}
+.diagram .s{font-size:12px;fill:var(--muted)}
+.diagram .g{font-size:12px;font-weight:650;fill:var(--muted)}
+.diagram .k{font-size:11.5px;font-weight:700}
+.diagram .box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.diagram .ln{fill:none;stroke-width:2}
+.diagram .flow{stroke-dasharray:6 6;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+@media (prefers-reduced-motion:reduce){.diagram .flow{animation:none}}
+.caption{font-size:.85rem;color:var(--muted);text-align:center;margin:8px 0 0}
+
+/* Phases */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0;counter-reset:p}
+.phase{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;counter-increment:p;font-size:.92rem}
+.phase b{display:block;margin-bottom:3px}
+.phase b::before{content:"Phase " counter(p) " · ";color:var(--muted);font-weight:600}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.92rem}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:700}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:650;white-space:nowrap}
+.pend{color:var(--muted);font-style:italic}
+.pill{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.5em}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tags span{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:.82rem}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark theme</button></div>
+
+  <header>
+    <div class="eyebrow">Cybersecurity Architecture &amp; Autonomous Defense</div>
+    <h1>The Cyber Defense Re-Assembly: Building Blocks Against Agentic AI</h1>
+    <p class="subtitle">Four defensive pillars and an agent-governance plane, joined by a policy-governed orchestrator, built to detect, deceive and contain autonomous AI threats at machine speed while keeping humans in charge of the decisions that matter.</p>
+    <div class="meta">December 3, 2026 · Security Architecture &amp; AI Governance · 8 min read</div>
+  </header>
+
+  <section>
+    <h2>1. The Operational Shift: Why Legacy Defenses Stall Against Agentic Threats</h2>
+    <p>Conventional enterprise security was designed around human adversaries working at human tempo. Perimeter firewalls, static signatures and ticket-driven incident response all assume a predictable kill chain with measurable latency between reconnaissance, exploitation and lateral movement.</p>
+    <p>Autonomous agents change that. Driven by goal-oriented reasoning loops, they bring <span class="hl hl-yellow">autonomous reconnaissance, machine-speed execution, tool and API abuse, privilege manipulation and adaptive pivoting</span> whenever a control blocks the primary path.</p>
+    <div class="callout"><strong>Key takeaway.</strong> Defending against autonomous adversaries means moving from static, reactive perimeter controls to an adaptive, context-aware architecture that can execute <em>verified</em> containment in seconds, not shifts.</div>
+  </section>
+
+  <section>
+    <h2>2. The Architecture: Four Pillars, One Control Plane, One Governance Plane</h2>
+    <p>The framework is not a single product. Four pillars each constrain a different phase of an agentic attack. Two preventive pillars shrink and harden the terrain, and two detective pillars sense and deceive. A central orchestrator correlates their signals and chooses a proportional response. A separate <strong>governance plane</strong> secures the AI agents the organisation itself runs, including the orchestrator, because that is a different threat model from the external attacker.</p>
+
+    <div class="diagram scroll">
+      <svg viewBox="0 0 900 584" role="img" aria-labelledby="dgT dgD">
+        <title id="dgT">Defensive architecture topology</title>
+        <desc id="dgD">Four pillars feed a central orchestration engine. Attack surface management and zero trust exchange context and policy with it; behavioural detection and deception send signals to it. The engine passes through a policy circuit breaker to isolate hosts, revoke sessions and restrict privileges. A governance plane for AI agents spans the bottom and governs the engine itself.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="var(--muted)"/></marker>
+        </defs>
+
+        <!-- group labels -->
+        <text class="g" x="230" y="22" text-anchor="middle">Preventive: shrink the terrain</text>
+        <text class="g" x="670" y="22" text-anchor="middle">Detective: sense and deceive</text>
+        <path d="M20 31H440" stroke="var(--c1)" stroke-width="2" opacity=".5"/>
+        <path d="M460 31H880" stroke="var(--c3)" stroke-width="2" opacity=".5"/>
+
+        <!-- pillar cards -->
+        <g>
+          <rect class="box" x="20" y="44" width="200" height="110" rx="12"/><rect x="20" y="44" width="200" height="5" rx="2.5" fill="var(--c1)"/>
+          <circle cx="42" cy="73" r="11" fill="var(--c1)"/><text x="42" y="77.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--panel)">1</text>
+          <text class="t" x="60" y="78">Attack Surface Mgmt</text>
+          <text class="s" x="36" y="100">Asset discovery, shadow APIs,</text><text class="s" x="36" y="116">exposure reduction</text>
+          <text class="k" x="36" y="140" fill="var(--c1)">Pre-emption</text>
+        </g>
+        <g>
+          <rect class="box" x="240" y="44" width="200" height="110" rx="12"/><rect x="240" y="44" width="200" height="5" rx="2.5" fill="var(--c2)"/>
+          <circle cx="262" cy="73" r="11" fill="var(--c2)"/><text x="262" y="77.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--panel)">2</text>
+          <text class="t" x="280" y="78">Zero Trust</text>
+          <text class="s" x="256" y="100">Ephemeral identity, least</text><text class="s" x="256" y="116">privilege, microsegmentation</text>
+          <text class="k" x="256" y="140" fill="var(--c2)">Blast-radius starvation</text>
+        </g>
+        <g>
+          <rect class="box" x="460" y="44" width="200" height="110" rx="12"/><rect x="460" y="44" width="200" height="5" rx="2.5" fill="var(--c3)"/>
+          <circle cx="482" cy="73" r="11" fill="var(--c3)"/><text x="482" y="77.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--panel)">3</text>
+          <text class="t" x="500" y="78">Behavioural Detection</text>
+          <text class="s" x="476" y="100">Access sequences, cadence,</text><text class="s" x="476" y="116">API-parameter anomalies</text>
+          <text class="k" x="476" y="140" fill="var(--c3)">Telemetry</text>
+        </g>
+        <g>
+          <rect class="box" x="680" y="44" width="200" height="110" rx="12"/><rect x="680" y="44" width="200" height="5" rx="2.5" fill="var(--c4)"/>
+          <circle cx="702" cy="73" r="11" fill="var(--c4)"/><text x="702" y="77.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--panel)">4</text>
+          <text class="t" x="720" y="78">Honey-X Deception</text>
+          <text class="s" x="696" y="100">Honeytokens, decoy shares,</text><text class="s" x="696" y="116">fake admin endpoints</text>
+          <text class="k" x="696" y="140" fill="var(--c4)">High-fidelity tripwires</text>
+        </g>
+
+        <!-- links pillar to hub -->
+        <path class="ln" d="M120 154V236" stroke="var(--c1)" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="ln" d="M340 154V236" stroke="var(--c2)" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="ln flow" d="M560 154V236" stroke="var(--c3)" marker-end="url(#ah)"/>
+        <path class="ln flow" d="M780 154V236" stroke="var(--c4)" marker-end="url(#ah)"/>
+        <text class="s" x="130" y="200">exposure ⇄ hardening</text>
+        <text class="s" x="350" y="200">identity ⇄ policy</text>
+        <text class="s" x="570" y="200">signals</text>
+        <text class="s" x="790" y="200">tripwire hits</text>
+
+        <!-- hub -->
+        <rect x="100" y="236" width="700" height="92" rx="16" fill="var(--soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="450" y="270" text-anchor="middle" font-size="18" font-weight="760" fill="var(--text)">Orchestration &amp; Response Engine</text>
+        <text class="s" x="450" y="292" text-anchor="middle">correlate weak signals · score confidence · select a proportional action</text>
+        <text class="s" x="450" y="312" text-anchor="middle">rules and scoring decide; an LLM may summarise but never holds containment authority</text>
+
+        <!-- gate + actions -->
+        <path class="ln" d="M450 328V356" stroke="var(--muted)" marker-end="url(#ah)"/>
+        <rect x="200" y="356" width="500" height="40" rx="20" fill="var(--panel)" stroke="var(--c3)" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="450" y="381" text-anchor="middle" font-size="13" font-weight="650" fill="var(--text)">Policy circuit breaker · human approval for high-impact actions</text>
+        <path class="ln" d="M250 396V426M450 396V426M650 396V426" stroke="var(--muted)" marker-end="url(#ah)"/>
+        <g font-size="13" font-weight="650" fill="var(--text)" text-anchor="middle">
+          <rect class="box" x="160" y="426" width="180" height="38" rx="10"/><text x="250" y="450">Isolate host</text>
+          <rect class="box" x="360" y="426" width="180" height="38" rx="10"/><text x="450" y="450">Revoke sessions &amp; tokens</text>
+          <rect class="box" x="560" y="426" width="180" height="38" rx="10"/><text x="650" y="450">Restrict privileges</text>
+        </g>
+
+        <!-- governance plane -->
+        <path class="ln" d="M850 496V282H800" stroke="var(--c5)" stroke-dasharray="3 5" marker-end="url(#ah)"/>
+        <text class="s" transform="translate(868 392) rotate(-90)" text-anchor="middle">governs every agent, including the orchestrator</text>
+        <rect x="20" y="496" width="860" height="72" rx="14" fill="var(--soft)" stroke="var(--c5)" stroke-width="1.8" stroke-dasharray="7 5"/>
+        <circle cx="42" cy="521" r="11" fill="var(--c5)"/><text x="42" y="525.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--panel)">5</text>
+        <text class="t" x="60" y="526">Governance plane: AI agent security</text>
+        <g class="s" font-size="12.5">
+          <text x="40" y="552">Prompt-injection defence</text><text x="230" y="552">MCP server verification</text>
+          <text x="420" y="552">Memory integrity checks</text><text x="620" y="552">Tool-scope enforcement</text>
+        </g>
+      </svg>
+    </div>
+    <p class="caption">Figure 1. Pillars 1–2 exchange context and policy with the orchestrator; pillars 3–4 stream signals into it. Containment passes a circuit breaker before it touches production. Pillar 5 sits beneath everything as a governance plane.</p>
+
+    <h3>2.1 The four defensive pillars</h3>
+    <ul>
+      <li><strong>Attack Surface Management (pre-emption).</strong> Continuously discovers exposed assets, shadow APIs and misconfigurations, shrinking the terrain before an autonomous recon agent maps it.</li>
+      <li><strong>Zero Trust (blast-radius starvation).</strong> Continuous identity verification, ephemeral credentials and microsegmentation so a hijacked token cannot become rapid lateral movement.</li>
+      <li><strong>Behavioural detection.</strong> Baselines normal human and service behaviour. Speed is one signal, such as sub-second enumeration bursts, but a competent agent can jitter its cadence. The durable signal is <span class="hl hl-blue">access sequences no legitimate role would follow</span>: a build service listing HR shares, or an identity touching resources in an order its history never shows.</li>
+      <li><strong>Honey-X and Deception-as-a-Service.</strong> Honeytokens, synthetic SMB shares and decoy admin endpoints have no legitimate use, so an interaction is a <span class="hl hl-pink">very high-fidelity tripwire</span>. It is not literally zero-false-positive: vulnerability scanners, backup agents and red teams touch decoys too. Allowlist known scanners and tag decoy hits with the source identity so they can be triaged in seconds.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. The Orchestrator and the Governance Plane</h2>
+    <p>Controls fail when telemetry stays siloed. The orchestrator ingests cross-pillar observations, correlates weak signals into confidence-scored assessments, and selects proportional containment: host isolation, OAuth and session revocation, or dynamic privilege restriction.</p>
+    <h3>What actually decides</h3>
+    <p>Correlation and scoring are deterministic: rules plus a transparent weighted score. If a language model is used at all, it is limited to <strong>triage summaries and analyst-facing explanation</strong>. It is never in the path that authorises containment. Putting an LLM in the control plane would hand the attacker the very prompt-injection surface this architecture exists to defend, so the orchestrator is itself in scope for Pillar 5.</p>
+    <h3>Realistic timing</h3>
+    <div class="callout warn">Treat these as <strong>design targets, not measured results</strong>. Telemetry ingestion typically costs seconds, and identity actions such as token revocation depend on propagation delays outside your control. The target is detection in seconds and containment in well under a minute. “Milliseconds” is achievable only for local, pre-authorised actions such as a host firewall rule.</div>
+
+    <h3>Pillar 5: AI Agent Security and Governance</h3>
+    <p>Autonomous AI is not only an external adversary. Enterprise deployments create an internal attack surface of equal consequence:</p>
+    <ul>
+      <li><strong>Indirect prompt injection.</strong> Instructions hidden in documents, email or web pages that hijack an agent’s control flow.</li>
+      <li><strong>Compromised MCP servers and integrations.</strong> Tampered Model Context Protocol endpoints that run unauthorised actions or exfiltrate context.</li>
+      <li><strong>Poisoned agent memory.</strong> Persistent corruption of vector stores or retrieval corpora that biases future decisions.</li>
+      <li><strong>Excessive tool permissions.</strong> Over-scoped bindings that let an agent read, change or leak records beyond its task.</li>
+    </ul>
+    <p>Controls: runtime tool-scope enforcement, signed and pinned MCP servers, integrity checks on memory stores, and the same least-privilege identity model applied to agents as to people. Useful reference frameworks are the NIST AI Risk Management Framework, MITRE ATLAS and the OWASP Top 10 for LLM Applications.</p>
+  </section>
+
+  <section>
+    <h2>4. Evaluation and Failure Modes</h2>
+    <h3>4.1 Experimental design</h3>
+    <p>The architecture is evaluated empirically: simulated autonomous attack sequences run against an instrumented enterprise environment, with each pillar toggled on and off to measure its marginal contribution. The test harness is the ARTEX attack simulation, an AI attacker operating against a simulated Azure fintech environment (the “Zarathustra chain”).</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Metric</th><th>What it measures</th><th>Hypothesis</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Detection latency</td><td>Time from first malicious action to a scored alert</td><td>Seconds with deception enabled; slower without</td><td class="pend">pending ARTEX runs</td></tr>
+        <tr><td>Deception interaction rate</td><td>Share of runs in which the agent touches a decoy</td><td>High, because agents enumerate indiscriminately</td><td class="pend">pending</td></tr>
+        <tr><td>Containment precision</td><td>Share of automated actions that hit the true compromised entity</td><td>High at high confidence thresholds</td><td class="pend">pending</td></tr>
+        <tr><td>Collateral disruption</td><td>Legitimate services or users disrupted by response</td><td>None on tier-0 assets (gated by circuit breaker)</td><td class="pend">pending</td></tr>
+      </tbody>
+    </table></div>
+    <p>Calibrate confidence thresholds on these runs before any production use.</p>
+
+    <h3>4.2 How the architecture can fail</h3>
+    <ul>
+      <li><strong>Weaponised containment.</strong> An attacker who triggers auto-isolation of a domain controller causes the outage for them. Tier-0 assets are always human-approved and rate-limited.</li>
+      <li><strong>Telemetry poisoning.</strong> Forged or suppressed signals can steer or blind the orchestrator. Sign telemetry at source and alert on silence from a sensor.</li>
+      <li><strong>Sub-threshold operation.</strong> A patient agent can stay below confidence cut-offs. Correlate across longer windows, not only bursts.</li>
+      <li><strong>Decoy fingerprinting.</strong> Static decoys are learned and avoided. Rotate them and make them statistically similar to real assets.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5. Deployment Order</h2>
+    <p>Do not build all five at once. Sequence by signal per unit of effort, and keep humans approving every action until measured precision says otherwise.</p>
+    <div class="phases">
+      <div class="phase"><b>Decoys and ASM</b>Cheapest, highest-fidelity signal. Start here.</div>
+      <div class="phase"><b>Zero Trust</b>Ephemeral credentials and segmentation on the crown jewels first.</div>
+      <div class="phase"><b>Behavioural detection</b>Baseline roles, then sequence anomalies.</div>
+      <div class="phase"><b>Orchestrator, human-approved</b>Every action is a recommendation an analyst approves.</div>
+      <div class="phase"><b>Graduated automation</b>Auto-contain only classes with proven precision.</div>
+    </div>
+    <p>The governance plane runs in parallel from day one for any agent already deployed, because agents are in production before the rest of this architecture is.</p>
+  </section>
+
+  <section>
+    <h2>6. Architectural Pillar Matrix</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Component</th><th>Primary threat addressed</th><th>Mechanism and containment role</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" style="background:var(--c1)"></span>1. ASM</td><td>Autonomous reconnaissance, unpatched entry points</td><td>Continuous discovery and exposure elimination before exploitation.</td></tr>
+        <tr><td><span class="pill" style="background:var(--c2)"></span>2. Zero Trust</td><td>Privilege escalation, lateral movement</td><td>Identity verification, microsegmentation, dynamic privilege revocation.</td></tr>
+        <tr><td><span class="pill" style="background:var(--c3)"></span>3. Behavioural</td><td>Enumeration bursts, API abuse, anomalous sequences</td><td>Sequence and cadence analysis feeding confidence scoring.</td></tr>
+        <tr><td><span class="pill" style="background:var(--c4)"></span>4. Honey-X</td><td>Credential harvesting, opportunistic probing</td><td>Honeytokens and decoys producing high-fidelity alerts.</td></tr>
+        <tr><td><span class="pill" style="background:var(--c5)"></span>5. Governance plane</td><td>Prompt injection, rogue MCP servers, memory poisoning, data leaks</td><td>Tool-scope boundaries, MCP verification, memory integrity checks.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>7. Conclusion</h2>
+    <p>Agentic AI collapses the window between initial access and mission impact, so purely human-paced defense no longer fits. Pre-emptive surface reduction, Zero Trust containment, behavioural analytics, active deception and agent governance, joined by a policy-driven orchestrator, let an organisation match adversarial autonomy without surrendering control.</p>
+    <p>Countering autonomous threats does not mean abandoning human governance. It means re-engineering the building blocks to sense, decide and contain quickly, and proving each claim with measurement.</p>
+  </section>
+
+  <footer>
+    <strong>Technical Architecture Portfolio</strong><br>Conceptual framework exploring autonomous cyber defense, deception engineering and policy-governed AI security.
+    <div class="tags"><span>Agentic AI</span><span>Cyber Defense Architecture</span><span>Zero Trust</span><span>Deception-as-a-Service</span><span>AI Governance &amp; MCP</span></div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById("themeToggle");
+  const key = "technical-portfolio-theme";
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  function setTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    const dark = theme === "dark";
+    button.textContent = dark ? "☀️ Light theme" : "🌙 Dark theme";
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.setAttribute("aria-pressed", String(dark));
+    try { localStorage.setItem(key, theme); } catch (e) {}
+  }
+  setTheme(saved || (prefersDark ? "dark" : "light"));
+  button.addEventListener("click", () => setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+})();
+</script>
+</body>
+</html>
