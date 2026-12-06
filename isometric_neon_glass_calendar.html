@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHRONOS // NEON-ISO Calendar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk (Geometric Sans) & JetBrains Mono (HUD Monospace) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#030806',
+                            900: '#060e0b',
+                            850: '#091510',
+                            800: '#0d1f18',
+                        },
+                        neon: {
+                            emerald: '#00ff88',
+                            lime: '#39ff14',
+                            teal: '#00ffcc',
+                            mint: '#6ee7b7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --neon-green: #00ff88;
+            --neon-lime: #39ff14;
+            --neon-teal: #00ffcc;
+            --glass-bg: rgba(9, 24, 18, 0.58);
+            --glass-border: rgba(0, 255, 136, 0.32);
+            --glass-highlight: rgba(0, 255, 136, 0.18);
+        }
+
+        body {
+            background-color: #030806;
+            color: #e8fff3;
+            overflow-x: hidden;
+        }
+
+        /* Animated Isometric Cyber Grid Floor */
+        .iso-grid-bg {
+            background-size: 48px 48px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 255, 136, 0.065) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 255, 136, 0.065) 1px, transparent 1px);
+            transform: perspective(900px) rotateX(62deg) scale(2.1) translateY(-10%);
+            transform-origin: center top;
+            animation: gridDrift 22s linear infinite;
+            mask-image: radial-gradient(ellipse at 50% 35%, rgba(0,0,0,0.95) 15%, rgba(0,0,0,0) 75%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 35%, rgba(0,0,0,0.95) 15%, rgba(0,0,0,0) 75%);
+        }
+
+        @keyframes gridDrift {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 48px; }
+        }
+
+        /* Frosted Glass Panel with Specular Rim Light */
+        .cyber-glass {
+            background: linear-gradient(145deg, rgba(12, 32, 24, 0.68) 0%, rgba(5, 14, 10, 0.78) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            box-shadow: 
+                0 12px 40px rgba(0, 0, 0, 0.75),
+                0 0 24px rgba(0, 255, 136, 0.12),
+                inset 0 1px 0 0 rgba(0, 255, 136, 0.35),
+                inset 1px 0 0 0 rgba(0, 255, 136, 0.15);
+        }
+
+        /* Isometric 3D Stage & Extruded Tiles */
+        .iso-viewport {
+            perspective: 1500px;
+        }
+
+        .iso-stage {
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.65s ease;
+        }
+
+        /* Active Isometric Tilt on Desktop */
+        @media (min-width: 1024px) {
+            .iso-mode-active .iso-stage-calendar {
+                transform: rotateX(14deg) rotateY(8deg) rotateZ(-2.5deg);
+                box-shadow: 
+                    -14px 20px 0px rgba(0, 255, 136, 0.08),
+                    -15px 21px 0px rgba(0, 255, 136, 0.28),
+                    -28px 42px 55px rgba(0, 0, 0, 0.85),
+                    0 0 35px rgba(0, 255, 136, 0.18),
+                    inset 0 1px 0 0 rgba(0, 255, 136, 0.45);
+            }
+
+            .iso-mode-active .iso-stage-hud {
+                transform: rotateX(12deg) rotateY(-8deg) rotateZ(2deg);
+                box-shadow: 
+                    14px 20px 0px rgba(0, 255, 136, 0.08),
+                    15px 21px 0px rgba(0, 255, 136, 0.28),
+                    28px 42px 55px rgba(0, 0, 0, 0.85),
+                    0 0 35px rgba(0, 255, 136, 0.18),
+                    inset 0 1px 0 0 rgba(0, 255, 136, 0.45);
+            }
+        }
+
+        /* Mobile / Tablet Gentle Isometric Elevation */
+        @media (max-width: 1023px) {
+            .iso-mode-active .iso-stage-calendar,
+            .iso-mode-active .iso-stage-hud {
+                transform: rotateX(6deg);
+                box-shadow: 
+                    0 10px 0px rgba(0, 255, 136, 0.09),
+                    0 11px 0px rgba(0, 255, 136, 0.28),
+                    0 24px 40px rgba(0, 0, 0, 0.85),
+                    inset 0 1px 0 0 rgba(0, 255, 136, 0.4);
+            }
+        }
+
+        /* Extruded Isometric Day Tile */
+        .iso-tile {
+            transform-style: preserve-3d;
+            transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+
+        .iso-mode-active .iso-tile-active-month {
+            box-shadow: 
+                -3px 5px 0px rgba(0, 255, 136, 0.12),
+                -4px 6px 0px rgba(0, 255, 136, 0.22),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .iso-mode-active .iso-tile:hover {
+            transform: translate3d(4px, -6px, 16px);
+            box-shadow: 
+                -7px 11px 0px rgba(0, 255, 136, 0.22),
+                -8px 12px 0px rgba(0, 255, 136, 0.45),
+                0 0 22px rgba(0, 255, 136, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            z-index: 20;
+        }
+
+        .iso-mode-active .iso-tile-selected {
+            transform: translate3d(5px, -8px, 22px) !important;
+            box-shadow: 
+                -8px 13px 0px rgba(0, 255, 136, 0.35),
+                -9px 14px 0px rgba(0, 255, 136, 0.75),
+                0 0 30px rgba(0, 255, 136, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.65) !important;
+            z-index: 25;
+        }
+
+        /* Flat Mode Hover & Selected States */
+        .flat-mode-active .iso-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 18px rgba(0, 255, 136, 0.3);
+        }
+
+        .flat-mode-active .iso-tile-selected {
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.55), inset 0 0 12px rgba(0, 255, 136, 0.35);
+        }
+
+        /* Neon Text Glow */
+        .neon-text-glow {
+            text-shadow: 0 0 12px rgba(0, 255, 136, 0.55), 0 0 28px rgba(0, 255, 136, 0.25);
+        }
+
+        /* Custom Cyber Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(6, 14, 11, 0.6);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 136, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 136, 0.65);
+        }
+
+        /* Time input calendar icon invert for dark theme */
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(84%) sepia(51%) saturate(2274%) hue-rotate(96deg) brightness(102%) contrast(103%);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-obsidian-950 text-[#e8fff3] font-sans antialiased selection:bg-neon-emerald selection:text-obsidian-950 flex flex-col iso-mode-active">
+
+    <!-- Ambient Cyber-Obsidian Glows & Isometric Mesh Floor -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <!-- Isometric Perspective Grid -->
+        <div class="absolute inset-0 iso-grid-bg"></div>
+        <!-- Ambient Radial Neon Blooms -->
+        <div class="absolute -top-32 left-1/4 w-[520px] h-[520px] bg-neon-emerald/15 rounded-full blur-[130px]"></div>
+        <div class="absolute bottom-0 right-1/5 w-[460px] h-[460px] bg-neon-teal/10 rounded-full blur-[120px]"></div>
+        <div class="absolute top-1/2 -left-24 w-[380px] h-[380px] bg-neon-lime/10 rounded-full blur-[110px]"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 flex-grow flex flex-col">
+        
+        <!-- Top HUD Header Bar -->
+        <header class="cyber-glass rounded-2xl p-3.5 sm:p-4 mb-6 sm:mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <!-- Isometric Cube Emblem -->
+                <div class="w-11 h-11 rounded-xl bg-neon-emerald/15 border border-neon-emerald/50 flex items-center justify-center text-neon-emerald shadow-[0_0_20px_rgba(0,255,136,0.3)] relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-neon-emerald/20 to-transparent"></div>
+                    <i data-lucide="box" class="w-6 h-6 relative z-10"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-white neon-text-glow">CHRONOS</h1>
+                        <span class="px-2 py-0.5 text-[10px] font-mono font-bold tracking-widest uppercase rounded bg-neon-emerald/15 text-neon-emerald border border-neon-emerald/40">
+                            ISO-OS v2.6
+                        </span>
+                    </div>
+                    <p class="text-xs font-mono text-emerald-300/60 hidden sm:block">TEMPORAL MATRIX // NEON GLASS SCHEDULER</p>
+                </div>
+            </div>
+
+            <!-- Controls & Perspective Toggle -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <!-- Live HUD Clock -->
+                <div id="liveClock" class="hidden md:flex items-center gap-2 px-3 py-2 rounded-xl bg-obsidian-950/70 border border-neon-emerald/25 font-mono text-xs text-neon-emerald">
+                    <span class="w-2 h-2 rounded-full bg-neon-emerald animate-ping"></span>
+                    <span id="clockText">00:00:00</span>
+                </div>
+
+                <!-- Isometric vs Flat Glass Toggle -->
+                <button id="viewModeToggle" type="button" class="flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-mono font-semibold rounded-xl bg-neon-emerald/15 hover:bg-neon-emerald/25 text-neon-emerald border border-neon-emerald/50 shadow-[0_0_15px_rgba(0,255,136,0.2)] transition-all active:scale-95">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span id="viewModeLabel">3D ISO: ON</span>
+                </button>
+
+                <!-- Jump to Today Button -->
+                <button id="todayBtn" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider rounded-xl bg-neon-emerald text-obsidian-950 hover:bg-[#39ff14] shadow-[0_0_20px_rgba(0,255,136,0.45)] transition-all active:scale-95">
+                    TODAY
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Two-Column Isometric Viewport -->
+        <main class="iso-viewport grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 flex-grow items-start">
+            
+            <!-- Left Column: Isometric Glass Calendar Grid (8 cols) -->
+            <section class="lg:col-span-8 cyber-glass iso-stage iso-stage-calendar rounded-3xl p-4 sm:p-6 flex flex-col">
+                
+                <!-- Month/Year Navigation Bar -->
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-neon-emerald/20">
+                    <div>
+                        <span class="block font-mono text-[11px] uppercase tracking-[0.2em] text-neon-emerald/75 mb-0.5">
+                            SECTOR // ACTIVE CYCLE
+                        </span>
+                        <h2 id="currentMonthYear" class="text-2xl sm:text-3xl font-bold tracking-tight text-white neon-text-glow">
+                            <!-- Populated by JS -->
+                        </h2>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-obsidian-950/75 p-1.5 rounded-xl border border-neon-emerald/30 shadow-[inset_0_0_12px_rgba(0,255,136,0.1)]">
+                        <button id="prevMonthBtn" aria-label="Previous Month" class="p-2 rounded-lg hover:bg-neon-emerald/20 text-neon-emerald transition-all active:scale-90">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div class="w-[1px] h-5 bg-neon-emerald/25"></div>
+                        <button id="nextMonthBtn" aria-label="Next Month" class="p-2 rounded-lg hover:bg-neon-emerald/20 text-neon-emerald transition-all active:scale-90">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Days of Week Header -->
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5 mb-2.5 text-center font-mono">
+                    <div class="text-xs font-semibold uppercase tracking-widest text-neon-emerald/70 py-1.5">SUN</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-emerald-200/60 py-1.5">MON</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-emerald-200/60 py-1.5">TUE</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-emerald-200/60 py-1.5">WED</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-emerald-200/60 py-1.5">THU</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-emerald-200/60 py-1.5">FRI</div>
+                    <div class="text-xs font-semibold uppercase tracking-widest text-neon-teal/70 py-1.5">SAT</div>
+                </div>
+
+                <!-- Isometric Calendar Days Grid -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-2 sm:gap-3 flex-grow auto-rows-fr">
+                    <!-- Day cells injected dynamically via JS -->
+                </div>
+            </section>
+
+            <!-- Right Column: Glassy Agenda & Event Creator HUD (4 cols) -->
+            <aside class="lg:col-span-4 cyber-glass iso-stage iso-stage-hud rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                
+                <div class="flex flex-col h-full">
+                    <!-- Selected Date HUD Header -->
+                    <div class="flex items-start justify-between border-b border-neon-emerald/25 pb-4 mb-5">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-neon-emerald shadow-[0_0_8px_#00ff88]"></span>
+                                <span id="selectedDayName" class="font-mono text-xs font-semibold uppercase tracking-widest text-neon-emerald">
+                                    <!-- e.g., MONDAY -->
+                                </span>
+                            </div>
+                            <h3 id="selectedDateDisplay" class="text-xl sm:text-2xl font-bold text-white mt-1 tracking-tight">
+                                <!-- e.g., December 7, 2026 -->
+                            </h3>
+                        </div>
+                        <span id="eventCountBadge" class="px-2.5 py-1 font-mono text-xs font-semibold rounded-lg bg-neon-emerald/15 text-neon-emerald border border-neon-emerald/40 shadow-[0_0_12px_rgba(0,255,136,0.18)]">
+                            0 NODES
+                        </span>
+                    </div>
+
+                    <!-- Events List Container -->
+                    <div id="eventsList" class="space-y-3 overflow-y-auto max-h-[320px] pr-1 mb-6 flex-grow">
+                        <!-- Event cards injected via JS -->
+                    </div>
+
+                    <!-- Add New Event Form -->
+                    <div class="pt-4 border-t border-neon-emerald/25 mt-auto">
+                        <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-neon-emerald mb-3 flex items-center gap-2">
+                            <i data-lucide="terminal" class="w-4 h-4"></i>
+                            DEPLOY NEW EVENT
+                        </h4>
+                        
+                        <form id="eventForm" class="space-y-3">
+                            <div>
+                                <input type="text" id="eventTitle" required placeholder="Directive title (e.g., System Sync)" 
+                                    class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-obsidian-950/80 border border-neon-emerald/30 focus:outline-none focus:border-neon-emerald focus:shadow-[0_0_15px_rgba(0,255,136,0.28)] text-[#e8fff3] placeholder-emerald-200/35 transition-all">
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <input type="time" id="eventTime" 
+                                        class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-obsidian-950/80 border border-neon-emerald/30 focus:outline-none focus:border-neon-emerald focus:shadow-[0_0_15px_rgba(0,255,136,0.28)] text-[#e8fff3] transition-all">
+                                </div>
+                                
+                                <!-- Neon Category Tag Selector -->
+                                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-obsidian-950/80 border border-neon-emerald/30" role="radiogroup" aria-label="Neon Category Tag">
+                                    <button type="button" data-color="emerald" title="Emerald Ops" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#00ff88] shadow-[0_0_10px_#00ff88] ring-2 ring-offset-2 ring-[#00ff88] ring-offset-obsidian-950 transition-all scale-110" aria-label="Emerald Ops"></button>
+                                    <button type="button" data-color="lime" title="Electric Lime" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#39ff14] opacity-55 hover:opacity-100 transition-all" aria-label="Electric Lime"></button>
+                                    <button type="button" data-color="blue" title="Cyber Blue" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#00b8ff] opacity-55 hover:opacity-100 transition-all" aria-label="Cyber Blue"></button>
+                                    <button type="button" data-color="purple" title="Neon Purple" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#b84dff] opacity-55 hover:opacity-100 transition-all" aria-label="Neon Purple"></button>
+                                    <button type="button" data-color="teal" title="Plasma Teal" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#00ffcc] opacity-55 hover:opacity-100 transition-all" aria-label="Plasma Teal"></button>
+                                    <button type="button" data-color="amber" title="Alert Amber" class="color-btn w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-[#fbbf24] opacity-55 hover:opacity-100 transition-all" aria-label="Alert Amber"></button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <textarea id="eventNotes" rows="2" placeholder="Encrypted parameters / notes..." 
+                                    class="w-full px-3.5 py-2 text-sm rounded-xl bg-obsidian-950/80 border border-neon-emerald/30 focus:outline-none focus:border-neon-emerald focus:shadow-[0_0_15px_rgba(0,255,136,0.28)] text-[#e8fff3] placeholder-emerald-200/35 resize-none transition-all"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-neon-emerald hover:bg-[#39ff14] text-obsidian-950 font-mono font-bold text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(0,255,136,0.45)] hover:shadow-[0_0_28px_rgba(57,255,20,0.65)] transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                                COMMIT TO MATRIX
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Custom Neon Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // --- State Variables ---
+            const today = new Date();
+            let currentMonth = today.getMonth();
+            let currentYear = today.getFullYear();
+            let selectedDateStr = formatDateKey(today);
+            let selectedColor = 'emerald';
+            let isIsoMode = true;
+
+            // Neon Category Color Definitions
+            const colorMap = {
+                emerald: {
+                    label: 'Emerald Ops',
+                    hex: '#00ff88',
+                    softBg: 'bg-[#00ff88]/10',
+                    border: 'border-[#00ff88]/40',
+                    text: 'text-[#00ff88]',
+                    dot: 'bg-[#00ff88] shadow-[0_0_8px_#00ff88]'
+                },
+                lime: {
+                    label: 'Electric Lime',
+                    hex: '#39ff14',
+                    softBg: 'bg-[#39ff14]/10',
+                    border: 'border-[#39ff14]/40',
+                    text: 'text-[#39ff14]',
+                    dot: 'bg-[#39ff14] shadow-[0_0_8px_#39ff14]'
+                },
+                blue: {
+                    label: 'Cyber Blue',
+                    hex: '#00b8ff',
+                    softBg: 'bg-[#00b8ff]/10',
+                    border: 'border-[#00b8ff]/40',
+                    text: 'text-[#00b8ff]',
+                    dot: 'bg-[#00b8ff] shadow-[0_0_8px_#00b8ff]'
+                },
+                purple: {
+                    label: 'Neon Purple',
+                    hex: '#b84dff',
+                    softBg: 'bg-[#b84dff]/10',
+                    border: 'border-[#b84dff]/40',
+                    text: 'text-[#b84dff]',
+                    dot: 'bg-[#b84dff] shadow-[0_0_8px_#b84dff]'
+                },
+                teal: {
+                    label: 'Plasma Teal',
+                    hex: '#00ffcc',
+                    softBg: 'bg-[#00ffcc]/10',
+                    border: 'border-[#00ffcc]/40',
+                    text: 'text-[#00ffcc]',
+                    dot: 'bg-[#00ffcc] shadow-[0_0_8px_#00ffcc]'
+                },
+                mint: {
+                    label: 'Cyber Mint',
+                    hex: '#34d399',
+                    softBg: 'bg-emerald-400/10',
+                    border: 'border-emerald-400/40',
+                    text: 'text-emerald-300',
+                    dot: 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                },
+                amber: {
+                    label: 'Alert Amber',
+                    hex: '#fbbf24',
+                    softBg: 'bg-amber-400/10',
+                    border: 'border-amber-400/40',
+                    text: 'text-amber-300',
+                    dot: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
+                }
+            };
+
+            let events = loadEvents();
+
+            // --- DOM Elements ---
+            const calendarGrid = document.getElementById('calendarGrid');
+            const currentMonthYearEl = document.getElementById('currentMonthYear');
+            const prevMonthBtn = document.getElementById('prevMonthBtn');
+            const nextMonthBtn = document.getElementById('nextMonthBtn');
+            const todayBtn = document.getElementById('todayBtn');
+            const viewModeToggle = document.getElementById('viewModeToggle');
+            const viewModeLabel = document.getElementById('viewModeLabel');
+            const clockText = document.getElementById('clockText');
+
+            const selectedDayNameEl = document.getElementById('selectedDayName');
+            const selectedDateDisplayEl = document.getElementById('selectedDateDisplay');
+            const eventCountBadgeEl = document.getElementById('eventCountBadge');
+            const eventsListEl = document.getElementById('eventsList');
+
+            const eventForm = document.getElementById('eventForm');
+            const eventTitleInput = document.getElementById('eventTitle');
+            const eventTimeInput = document.getElementById('eventTime');
+            const eventNotesInput = document.getElementById('eventNotes');
+            const colorBtns = document.querySelectorAll('.color-btn');
+
+            // --- Initialize Live HUD Clock ---
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // --- Initial Render ---
+            renderCalendar();
+            renderSidebar();
+
+            // --- Event Listeners ---
+            viewModeToggle.addEventListener('click', () => {
+                isIsoMode = !isIsoMode;
+                if (isIsoMode) {
+                    document.body.classList.remove('flat-mode-active');
+                    document.body.classList.add('iso-mode-active');
+                    viewModeLabel.textContent = '3D ISO: ON';
+                    showToast('Isometric 3D Matrix Enabled');
+                } else {
+                    document.body.classList.remove('iso-mode-active');
+                    document.body.classList.add('flat-mode-active');
+                    viewModeLabel.textContent = 'FLAT GLASS';
+                    showToast('Flat Glass Projection Enabled');
+                }
+            });
+
+            prevMonthBtn.addEventListener('click', () => {
+                currentMonth--;
+                if (currentMonth < 0) {
+                    currentMonth = 11;
+                    currentYear--;
+                }
+                renderCalendar();
+            });
+
+            nextMonthBtn.addEventListener('click', () => {
+                currentMonth++;
+                if (currentMonth > 11) {
+                    currentMonth = 0;
+                    currentYear++;
+                }
+                renderCalendar();
+            });
+
+            todayBtn.addEventListener('click', () => {
+                const now = new Date();
+                currentMonth = now.getMonth();
+                currentYear = now.getFullYear();
+                selectedDateStr = formatDateKey(now);
+                renderCalendar();
+                renderSidebar();
+                showToast('Synchronized to Current Date');
+            });
+
+            // Color picker buttons
+            colorBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedColor = btn.dataset.color;
+                    const hex = colorMap[selectedColor].hex;
+
+                    colorBtns.forEach(b => {
+                        b.classList.remove('ring-2', 'ring-offset-2', 'ring-offset-obsidian-950', 'scale-110', 'opacity-100');
+                        b.classList.add('opacity-55');
+                        b.style.boxShadow = 'none';
+                        b.style.borderColor = 'transparent';
+                    });
+
+                    btn.classList.remove('opacity-55');
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-offset-obsidian-950', 'scale-110', 'opacity-100');
+                    btn.style.boxShadow = `0 0 12px ${hex}`;
+                });
+            });
+
+            // Add Event Form Submission
+            eventForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const title = eventTitleInput.value.trim();
+                if (!title) return;
+
+                const newEvent = {
+                    id: Date.now().toString(),
+                    title: title,
+                    time: eventTimeInput.value || '',
+                    notes: eventNotesInput.value.trim(),
+                    color: selectedColor,
+                    completed: false
+                };
+
+                if (!events[selectedDateStr]) {
+                    events[selectedDateStr] = [];
+                }
+                events[selectedDateStr].push(newEvent);
+                events[selectedDateStr].sort((a, b) => (a.time || '23:59').localeCompare(b.time || '23:59'));
+
+                saveEvents();
+                renderCalendar();
+                renderSidebar();
+
+                eventTitleInput.value = '';
+                eventTimeInput.value = '';
+                eventNotesInput.value = '';
+                showToast('Directive Committed to Matrix');
+            });
+
+            // --- Core Functions ---
+
+            function updateClock() {
+                const now = new Date();
+                clockText.textContent = now.toTimeString().split(' ')[0];
+            }
+
+            function loadEvents() {
+                try {
+                    const stored = localStorage.getItem('chronos_neon_iso_events');
+                    if (stored) return JSON.parse(stored);
+                } catch (err) {
+                    console.error('Failed to load events:', err);
+                }
+                const todayKey = formatDateKey(new Date());
+                return {
+                    [todayKey]: [
+                        {
+                            id: 'sys-init-1',
+                            title: 'Neural Interface Calibration',
+                            time: '09:30',
+                            notes: 'Verify isometric viewport rendering & neon telemetry sync.',
+                            color: 'emerald',
+                            completed: false
+                        },
+                        {
+                            id: 'sys-init-2',
+                            title: 'Cyber-Grid Node Deployment',
+                            time: '15:00',
+                            notes: 'Click any tile to inspect or deploy glowing schedule directives.',
+                            color: 'teal',
+                            completed: false
+                        }
+                    ]
+                };
+            }
+
+            function saveEvents() {
+                try {
+                    localStorage.setItem('chronos_neon_iso_events', JSON.stringify(events));
+                } catch (err) {
+                    console.error('Failed to save events:', err);
+                }
+            }
+
+            function formatDateKey(date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function parseDateKey(dateStr) {
+                const [y, m, d] = dateStr.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+
+            function renderCalendar() {
+                calendarGrid.innerHTML = '';
+
+                const monthNames = [
+                    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+                    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+                ];
+                currentMonthYearEl.innerHTML = `${monthNames[currentMonth]} <span class="font-mono text-neon-emerald font-normal">${currentYear}</span>`;
+
+                const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+                const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+                const todayKey = formatDateKey(new Date());
+
+                // 1. Trailing Days
+                for (let i = firstDayOfMonth - 1; i >= 0; i--) {
+                    const dayNum = daysInPrevMonth - i;
+                    const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+                    const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+                    const dateKey = formatDateKey(new Date(prevYear, prevMonth, dayNum));
+                    calendarGrid.appendChild(createDayCell(dayNum, dateKey, true, dateKey === todayKey));
+                }
+
+                // 2. Current Month Days
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateKey = formatDateKey(new Date(currentYear, currentMonth, day));
+                    calendarGrid.appendChild(createDayCell(day, dateKey, false, dateKey === todayKey));
+                }
+
+                // 3. Leading Days
+                const totalRendered = firstDayOfMonth + daysInMonth;
+                const totalNeeded = totalRendered <= 35 ? 35 : 42;
+                const remaining = totalNeeded - totalRendered;
+
+                for (let day = 1; day <= remaining; day++) {
+                    const nextMonth = currentMonth === 11 ? 0 : currentMonth + 1;
+                    const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+                    const dateKey = formatDateKey(new Date(nextYear, nextMonth, day));
+                    calendarGrid.appendChild(createDayCell(day, dateKey, true, dateKey === todayKey));
+                }
+            }
+
+            function createDayCell(dayNumber, dateKey, isOtherMonth, isToday) {
+                const isSelected = dateKey === selectedDateStr;
+                const dayEvents = events[dateKey] || [];
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.setAttribute('aria-label', `${dateKey}${dayEvents.length ? `, ${dayEvents.length} events` : ''}`);
+
+                let classes = [
+                    'iso-tile', 'group', 'flex', 'flex-col', 'items-start', 'justify-between',
+                    'p-2', 'sm:p-2.5', 'rounded-2xl', 'border', 'backdrop-blur-md',
+                    'min-h-[66px]', 'sm:min-h-[84px]', 'text-left', 'focus:outline-none'
+                ];
+
+                if (isSelected) {
+                    classes.push(
+                        'iso-tile-selected',
+                        'bg-gradient-to-br', 'from-[#00ff88]', 'to-[#059669]',
+                        'text-obsidian-950', 'border-white/80'
+                    );
+                } else if (isOtherMonth) {
+                    classes.push(
+                        'bg-obsidian-950/35', 'text-emerald-500/30',
+                        'border-neon-emerald/10', 'hover:border-neon-emerald/35', 'hover:bg-obsidian-900/60'
+                    );
+                } else {
+                    classes.push(
+                        'iso-tile-active-month',
+                        'bg-gradient-to-br', 'from-[#0d261c]/75', 'to-[#06120d]/85',
+                        'text-[#e8fff3]',
+                        isToday ? 'border-neon-emerald shadow-[inset_0_0_15px_rgba(0,255,136,0.22)]' : 'border-neon-emerald/25',
+                        'hover:border-neon-emerald/80'
+                    );
+                }
+
+                cell.className = classes.join(' ');
+
+                // Top Row: Day Number + Today Badge
+                const topRow = document.createElement('div');
+                topRow.className = 'w-full flex items-center justify-between';
+
+                const numSpan = document.createElement('span');
+                numSpan.textContent = String(dayNumber).padStart(2, '0');
+                numSpan.className = `font-mono text-xs sm:text-sm font-bold ${
+                    isSelected 
+                        ? 'text-obsidian-950' 
+                        : isToday 
+                            ? 'text-neon-emerald neon-text-glow' 
+                            : ''
+                }`;
+                topRow.appendChild(numSpan);
+
+                if (isToday) {
+                    const badge = document.createElement('span');
+                    badge.className = `font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                        isSelected 
+                            ? 'bg-obsidian-950/25 text-obsidian-950' 
+                            : 'bg-neon-emerald/20 text-neon-emerald border border-neon-emerald/40'
+                    }`;
+                    badge.textContent = 'NOW';
+                    topRow.appendChild(badge);
+                }
+
+                cell.appendChild(topRow);
+
+                // Bottom Row: Glowing Neon Event Bars
+                if (dayEvents.length > 0) {
+                    const indicators = document.createElement('div');
+                    indicators.className = 'w-full flex flex-wrap items-center gap-1 mt-2';
+
+                    const visibleEvents = dayEvents.slice(0, 3);
+                    visibleEvents.forEach(ev => {
+                        const bar = document.createElement('span');
+                        const cInfo = colorMap[ev.color] || colorMap.emerald;
+                        bar.className = `h-1.5 rounded-full transition-all ${
+                            isSelected 
+                                ? 'bg-obsidian-950/80 w-3.5' 
+                                : `${cInfo.dot} w-2.5 sm:w-3.5 ${ev.completed ? 'opacity-40' : ''}`
+                        }`;
+                        indicators.appendChild(bar);
+                    });
+
+                    if (dayEvents.length > 3) {
+                        const moreSpan = document.createElement('span');
+                        moreSpan.textContent = `+${dayEvents.length - 3}`;
+                        moreSpan.className = `font-mono text-[10px] font-bold leading-none ${
+                            isSelected ? 'text-obsidian-950' : 'text-neon-emerald'
+                        }`;
+                        indicators.appendChild(moreSpan);
+                    }
+
+                    cell.appendChild(indicators);
+                }
+
+                // Selection Handler
+                cell.addEventListener('click', () => {
+                    selectedDateStr = dateKey;
+                    const clickedDate = parseDateKey(dateKey);
+                    if (clickedDate.getMonth() !== currentMonth || clickedDate.getFullYear() !== currentYear) {
+                        currentMonth = clickedDate.getMonth();
+                        currentYear = clickedDate.getFullYear();
+                    }
+                    renderCalendar();
+                    renderSidebar();
+                });
+
+                return cell;
+            }
+
+            function renderSidebar() {
+                const dateObj = parseDateKey(selectedDateStr);
+                const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+                const monthNames = [
+                    'January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'
+                ];
+
+                selectedDayNameEl.textContent = `${dayNames[dateObj.getDay()]} // ${selectedDateStr}`;
+                selectedDateDisplayEl.textContent = `${monthNames[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`;
+
+                const dayEvents = events[selectedDateStr] || [];
+                eventCountBadgeEl.textContent = `${dayEvents.length} ${dayEvents.length === 1 ? 'NODE' : 'NODES'}`;
+
+                eventsListEl.innerHTML = '';
+
+                if (dayEvents.length === 0) {
+                    eventsListEl.innerHTML = `
+                        <div class="flex flex-col items-center justify-center text-center py-9 px-4 rounded-2xl border border-dashed border-neon-emerald/25 bg-obsidian-950/40 text-emerald-200/50">
+                            <i data-lucide="radio" class="w-8 h-8 mb-2 text-neon-emerald/50"></i>
+                            <p class="font-mono text-xs uppercase tracking-wider text-emerald-100/80">SECTOR IDLE // NO DIRECTIVES</p>
+                            <p class="text-xs mt-1.5 text-emerald-200/45">Use the terminal below to commit a glowing event to this date.</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                dayEvents.forEach(ev => {
+                    const cInfo = colorMap[ev.color] || colorMap.emerald;
+                    const isDone = Boolean(ev.completed);
+
+                    const card = document.createElement('div');
+                    card.className = `group relative p-3.5 rounded-2xl border backdrop-blur-md transition-all ${cInfo.softBg} ${cInfo.border} ${
+                        isDone ? 'opacity-60' : 'hover:shadow-[0_0_16px_rgba(0,255,136,0.18)]'
+                    }`;
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2.5">
+                            <div class="flex items-start gap-2.5 flex-grow">
+                                <button type="button" data-id="${ev.id}" aria-label="Toggle completion" 
+                                    class="toggle-event-btn mt-0.5 w-4 h-4 rounded flex items-center justify-center border transition-all shrink-0 ${
+                                        isDone 
+                                            ? 'bg-neon-emerald border-neon-emerald text-obsidian-950' 
+                                            : 'border-neon-emerald/60 hover:border-neon-emerald bg-obsidian-950/60'
+                                    }">
+                                    ${isDone ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                                </button>
+                                <div class="min-w-0 flex-grow">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h5 class="text-sm font-semibold text-white leading-snug ${isDone ? 'line-through text-emerald-200/50' : ''}">
+                                            ${escapeHTML(ev.title)}
+                                        </h5>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                        <span class="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-obsidian-950/60 border border-white/10 ${cInfo.text}">
+                                            ${cInfo.label}
+                                        </span>
+                                        ${ev.time ? `<span class="flex items-center gap-1 font-mono text-xs ${cInfo.text}">
+                                            <i data-lucide="clock" class="w-3 h-3"></i>
+                                            ${formatTime12Hour(ev.time)}
+                                        </span>` : ''}
+                                    </div>
+                                    ${ev.notes ? `<p class="text-xs text-emerald-100/65 mt-2 leading-relaxed">${escapeHTML(ev.notes)}</p>` : ''}
+                                </div>
+                            </div>
+                            <button type="button" data-id="${ev.id}" aria-label="Delete event" 
+                                class="delete-event-btn p-1.5 rounded-lg text-emerald-200/40 hover:text-rose-400 hover:bg-rose-500/15 transition-colors shrink-0">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+
+                    eventsListEl.appendChild(card);
+                });
+
+                lucide.createIcons();
+
+                // Toggle Completion Listeners
+                document.querySelectorAll('.toggle-event-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.id;
+                        const target = events[selectedDateStr].find(item => item.id === id);
+                        if (target) {
+                            target.completed = !target.completed;
+                            saveEvents();
+                            renderCalendar();
+                            renderSidebar();
+                            showToast(target.completed ? 'Directive Marked Complete' : 'Directive Reactivated');
+                        }
+                    });
+                });
+
+                // Delete Listeners
+                document.querySelectorAll('.delete-event-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idToRemove = btn.dataset.id;
+                        events[selectedDateStr] = events[selectedDateStr].filter(item => item.id !== idToRemove);
+                        if (events[selectedDateStr].length === 0) {
+                            delete events[selectedDateStr];
+                        }
+                        saveEvents();
+                        renderCalendar();
+                        renderSidebar();
+                        showToast('Directive Purged');
+                    });
+                });
+            }
+
+            // --- Utility Helpers ---
+
+            function formatTime12Hour(time24) {
+                if (!time24) return '';
+                const [hoursStr, minutes] = time24.split(':');
+                let hours = parseInt(hoursStr, 10);
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12 || 12;
+                return `${hours}:${minutes} ${ampm}`;
+            }
+
+            function escapeHTML(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function showToast(message) {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'px-4 py-2.5 rounded-xl bg-obsidian-900/95 backdrop-blur-md border border-neon-emerald/60 text-neon-emerald font-mono text-xs font-semibold shadow-[0_0_20px_rgba(0,255,136,0.3)] transform transition-all duration-300 translate-y-2 opacity-0 flex items-center gap-2';
+                toast.innerHTML = `<i data-lucide="cpu" class="w-3.5 h-3.5"></i><span>${escapeHTML(message)}</span>`;
+                
+                container.appendChild(toast);
+                lucide.createIcons();
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2400);
+            }
+        });
+    </script>
+</body>
+</html>
