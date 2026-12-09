@@ -5,7 +5,10 @@
     "date": "2026-12-01",
     "category": "Threat Hunting",
     "summary": "Notes and queries for KQL threat hunting.",
-    "tags": ["KQL", "Threat-Hunting"]
+    "tags": [
+      "KQL",
+      "Threat-Hunting"
+    ]
   },
   {
     "title": "Active Directory Credential Extraction Techniques",
@@ -13,7 +16,10 @@
     "date": "2026-11-20",
     "category": "Active Directory",
     "summary": "Notes on Active Directory credential extraction techniques.",
-    "tags": ["Active-Directory", "Credential-Access"]
+    "tags": [
+      "Active-Directory",
+      "Credential-Access"
+    ]
   },
   {
     "title": "AI & Post-Quantum Cryptography Readiness",
@@ -21,7 +27,10 @@
     "date": "2026-11-10",
     "category": "Cryptography",
     "summary": "Notes on AI and post-quantum cryptography readiness.",
-    "tags": ["PQC", "AI"]
+    "tags": [
+      "PQC",
+      "AI"
+    ]
   },
   {
     "title": "Cyber Defense Re-Assembly",
@@ -29,7 +38,10 @@
     "date": "2026-10-28",
     "category": "Defense",
     "summary": "Notes on cyber defense re-assembly.",
-    "tags": ["Blue-Team", "Defense"]
+    "tags": [
+      "Blue-Team",
+      "Defense"
+    ]
   },
   {
     "title": "Just A Calendar?",
@@ -37,6 +49,106 @@
     "date": "2026-12-06",
     "category": "Misc",
     "summary": "A calender...",
-    "tags": ["Misc", "..."]
+    "tags": [
+      "Misc",
+      "..."
+    ]
+  },
+  {
+    "title": "Active Directory Monitoring Using Grafana",
+    "file": "active_directory_monitoring_using_grafana_lab_guide_(2).html",
+    "date": "2026-12-10",
+    "category": "Active Directory",
+    "summary": "A lab guide for monitoring Active Directory activity with Grafana.",
+    "tags": [
+      "Active-Directory",
+      "Grafana",
+      "Monitoring",
+      "Lab"
+    ]
+  },
+  {
+    "title": "AI Agent Firewall Rulebase Audit",
+    "file": "AI_Agent_Firewall_Rulebase_Audit_Compact.html",
+    "date": "2026-12-10",
+    "category": "AI & Security",
+    "summary": "A compact guide to using an AI agent to audit firewall rulebases.",
+    "tags": [
+      "AI",
+      "Firewall",
+      "Rulebase-Audit",
+      "Automation"
+    ]
+  },
+  {
+    "title": "Edge-to-Core Routers",
+    "file": "Edge-to-Core-Routers.html",
+    "date": "2026-12-10",
+    "category": "Networking",
+    "summary": "An overview of routing architecture from the network edge to the core.",
+    "tags": [
+      "Networking",
+      "Routing",
+      "Infrastructure"
+    ]
+  },
+  {
+    "title": "Grafana vs. Elastic: Appendix",
+    "file": "grafana-vs-elastic-appendix.html",
+    "date": "2026-12-10",
+    "category": "Monitoring",
+    "summary": "Supplementary material comparing Grafana and Elastic.",
+    "tags": [
+      "Grafana",
+      "Elastic",
+      "Monitoring"
+    ]
+  },
+  {
+    "title": "Multi-Vendor Firewall Policy Intelligence",
+    "file": "Multi_Vendor_Firewall_Policy_Intelligence.html",
+    "date": "2026-12-10",
+    "category": "Firewall Security",
+    "summary": "An exploration of firewall policy intelligence across multiple vendors.",
+    "tags": [
+      "Firewall",
+      "Multi-Vendor",
+      "Policy-Management",
+      "Security"
+    ]
+  },
+  {
+    "title": "Stage 1",
+    "file": "stage1.html",
+    "date": "2026-12-10",
+    "category": "Lab Stages",
+    "summary": "Stage 1 of a multi-part lab or tutorial.",
+    "tags": [
+      "Lab",
+      "Stage-1"
+    ]
+  },
+  {
+    "title": "Stage 2",
+    "file": "stage2.html",
+    "date": "2026-12-10",
+    "category": "Lab Stages",
+    "summary": "Stage 2 of a multi-part lab or tutorial.",
+    "tags": [
+      "Lab",
+      "Stage-2"
+    ]
+  },
+  {
+    "title": "Stage 3",
+    "file": "stage3.html",
+    "date": "2026-12-10",
+    "category": "Lab Stages",
+    "summary": "Stage 3 of a multi-part lab or tutorial.",
+    "tags": [
+      "Lab",
+      "Stage-3"
+    ]
   }
 ]
+
