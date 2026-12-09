@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Step-by-step technical lab guide for Active Directory Monitoring using Grafana Alloy, Fleet Management, and Grafana Cloud Loki.">
+<title>Active Directory Monitoring using Grafana | Technical Portfolio</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--glow:#e7f0f8;--panel:#fff;--soft:#edf3f8;
+  --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+  --code-bg:#f0f4f9;--code-text:#13202e;
+  --syn-func:#6f42c1;--syn-pipe:#087f9b;--syn-label:#0550ae;--syn-str:#116329;
+  --syn-op:#cf222e;--syn-num:#953800;--syn-regex:#8250df;--syn-kw:#0550ae;--syn-comment:#57606a;
+  --green:rgba(57,255,20,.48);--yellow:rgba(255,220,0,.52);
+  --pink:rgba(255,105,180,.42);--blue:rgba(90,170,255,.30);
+  --shadow:0 6px 18px rgba(30,55,80,.06);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10151d;--glow:#1b2a3b;--panel:#171f2b;--soft:#1d2937;
+  --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+  --code-bg:#0d1219;--code-text:#dce6f2;
+  --syn-func:#d2a8ff;--syn-pipe:#79d9ed;--syn-label:#79c0ff;--syn-str:#7ee787;
+  --syn-op:#ff7b72;--syn-num:#ffa657;--syn-regex:#e2b3ff;--syn-kw:#79c0ff;--syn-comment:#8b949e;
+  --green:rgba(57,255,20,.30);--yellow:rgba(255,220,0,.28);
+  --pink:rgba(255,105,180,.27);--blue:rgba(90,170,255,.25);
+  --shadow:0 8px 20px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%);
+  color:var(--text);
+  font:15.5px/1.26 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.012em;transition:background-color .2s,color .2s;
+}
+.page{width:min(900px,calc(100% - 32px));margin:0 auto;padding:22px 0 44px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.theme-toggle{
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  color:var(--text);padding:6px 13px;font:inherit;font-size:.84rem;
+  font-weight:650;cursor:pointer;box-shadow:var(--shadow)
+}
+.theme-toggle:hover{border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:.73rem;font-weight:750}
+h1{font-size:clamp(1.9rem,5vw,2.95rem);line-height:1.04;margin:6px 0 8px;letter-spacing:-.04em;font-weight:780}
+.subtitle{color:var(--muted);font-size:.98rem;max-width:780px;margin:0 0 12px;line-height:1.28}
+.meta{color:var(--muted);font-size:.82rem;border-block:1px solid var(--line);padding:6px 0;margin-bottom:16px;line-height:1.25}
+h2{font-size:1.32rem;margin:1.05em 0 .22em;line-height:1.14;letter-spacing:-.025em;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding-bottom:3px}
+h3{font-size:1.02rem;margin:.65em 0 .2em;color:var(--text);line-height:1.2}
+p{margin:.24em 0;line-height:1.26}
+ul,ol{padding-left:1.3rem;margin:.2em 0 .35em}
+li{padding:.02rem 0;margin:.1em 0;line-height:1.25}
+strong{color:var(--text);font-weight:750}
+code{
+  font-family:"JetBrains Mono","Cascadia Code","Consolas",monospace;
+  font-size:.86em;background:var(--soft);border:1px solid var(--line);
+  padding:0 .28em;border-radius:4px;color:var(--text)
+}
+
+/* Highlight classes: wrap only the word, phrase or sentence to emphasize. */
+.highlight{padding:0 .16em .04em;border-radius:.2em;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+
+.callout{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid #39c916;
+  padding:8px 13px;border-radius:7px;margin:8px 0;box-shadow:var(--shadow);line-height:1.25
+}
+.callout.warn{border-left-color:#e59e00}
+.callout.tip{border-left-color:var(--accent)}
+.callout p{margin:.15em 0}
+
+.content-card{
+  background:var(--panel);border:1px solid var(--line);
+  padding:10px 14px;border-radius:8px;margin:9px 0;box-shadow:var(--shadow)
+}
+.content-card h3{margin-top:0}
+
+/* Compact Code Blocks with Copy Button */
+.code-box{
+  position:relative;background:var(--code-bg);border:1px solid var(--line);
+  border-radius:7px;margin:7px 0;overflow:hidden
+}
+.code-bar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:3px 10px;background:var(--soft);border-bottom:1px solid var(--line);
+  font-size:.73rem;color:var(--muted);font-weight:650
+}
+.copy-btn{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:4px;padding:1px 7px;font:inherit;font-size:.72rem;
+  font-weight:650;cursor:pointer;line-height:1.25
+}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+pre{
+  margin:0;padding:8px 11px;overflow-x:auto;
+  font:13px/1.22 "JetBrains Mono","Cascadia Code","Consolas",monospace;
+  color:var(--code-text)
+}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+
+/* Theme-aware syntax highlighting tokens */
+.tok-func{color:var(--syn-func);font-weight:650}
+.tok-pipe{color:var(--syn-pipe);font-weight:700}
+.tok-label{color:var(--syn-label);font-weight:600}
+.tok-str{color:var(--syn-str)}
+.tok-op{color:var(--syn-op);font-weight:650}
+.tok-num{color:var(--syn-num);font-weight:600}
+.tok-regex{color:var(--syn-regex)}
+.tok-kw{color:var(--syn-kw);font-weight:650}
+.tok-comment{color:var(--syn-comment);font-style:italic}
+
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.89rem;line-height:1.24}
+th,td{text-align:left;padding:5px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--accent);background:var(--soft);font-weight:700}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+
+.tags{margin-top:8px}
+.tag{display:inline-block;padding:2px 8px;margin:2px 4px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--soft);font-size:.76rem;line-height:1.2}
+.footer{border-top:1px solid var(--line);margin-top:24px;padding-top:12px;color:var(--muted);font-size:.84rem;line-height:1.26}
+.footer p{margin:.2em 0}
+
+@media(max-width:600px){
+  body{font-size:15px}.page{padding-top:16px}.content-card{padding:9px 11px}
+  th,td{padding:4px 6px;font-size:.83rem}
+}
+@media print{
+  :root,[data-theme="dark"]{
+    --bg:#fff;--glow:#fff;--panel:#fff;--soft:#f7f9fb;
+    --text:#111;--muted:#444;--line:#ddd;--accent:#075d70;
+    --code-bg:#f7f9fb;--code-text:#111;
+  }
+  body{background:#fff;color:#111}.topbar,.copy-btn{display:none}
+  .highlight{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .callout,.content-card{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">🌙 Dark theme</button>
+  </div>
+
+  <header>
+    <div class="eyebrow">Security Engineering &amp; Observability Lab</div>
+    <h1>Active Directory Monitoring using Grafana</h1>
+    <p class="subtitle">Step-by-step guide to collecting Windows Domain Controller Security event logs with Grafana Alloy, managing pipelines remotely via Fleet Management, and visualizing logon events in Grafana Cloud Loki.</p>
+    <div class="meta">Author: <strong>San Lynn AUNG</strong> &nbsp;·&nbsp; Instructor: <strong>Dr Patrick the Matrix</strong> &nbsp;·&nbsp; Estimated time: <strong>2–3 hours</strong></div>
+  </header>
+
+  <article>
+    <!-- STEP 1 -->
+    <h2>1. Architecture</h2>
+    <p>The telemetry pipeline forwards Windows Security auditing logs from the Domain Controller to Grafana Cloud via <span class="highlight hl-blue">Grafana Alloy managed remotely by Fleet Management</span>.</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>Architecture Flow</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-kw">Domain Controller</span>  <span class="tok-op">──</span>  <span class="tok-str">Windows "Security" event log</span>
+        <span class="tok-pipe">│</span>
+        <span class="tok-pipe">▼</span>
+<span class="tok-func">Grafana Alloy</span> <span class="tok-comment">(Windows service)</span>  <span class="tok-op">◄──</span>  <span class="tok-label">pipelines pushed from Fleet Management</span>
+        <span class="tok-pipe">│</span>  <span class="tok-num">HTTPS</span>
+        <span class="tok-pipe">▼</span>
+<span class="tok-func">Grafana Cloud Loki</span>  <span class="tok-op">──►</span>  <span class="tok-label">Explore</span>  <span class="tok-op">──►</span>  <span class="tok-label">Dashboard</span></code></pre>
+    </div>
+
+    <table>
+      <thead><tr><th>Component</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Grafana Alloy</strong></td><td>Collector service running on the Domain Controller</td></tr>
+        <tr><td><strong>Fleet Management</strong></td><td>Sends pipeline config to Alloy from Grafana Cloud</td></tr>
+        <tr><td><strong>Grafana Cloud Loki</strong></td><td>Stores the log events</td></tr>
+        <tr><td><strong>Explore / Dashboards</strong></td><td>Searching and visualising the events</td></tr>
+      </tbody>
+    </table>
+
+    <!-- STEP 2 -->
+    <h2>2. Open Collector Setup in Grafana Cloud</h2>
+    <ol>
+      <li>Sign in to Grafana Cloud and open your stack (<code>https://&lt;STACK&gt;.grafana.net</code>).</li>
+      <li>In the left menu, go to <strong>Connections → Collector setup</strong>.</li>
+      <li>On <strong>Grafana Alloy Setup and Fleet Integration</strong>, select <strong>Windows</strong>.</li>
+    </ol>
+
+    <!-- STEP 3 -->
+    <h2>3. Create an API Token</h2>
+    <p>Scroll down to <strong>Use an API token</strong>:</p>
+    <ol>
+      <li>Select <strong>Create a new token</strong>.</li>
+      <li><strong>Token name:</strong> a descriptive name, for example <code>&lt;DC-NAME&gt;</code>.</li>
+      <li><strong>Expiration date:</strong> choose an expiry. For a lab, <em>No expiry</em> works. For anything longer-lived, use 30, 60 or 90 days.</li>
+      <li><strong>Scopes:</strong> leave the default <code>set:alloy-data-write</code>.</li>
+      <li>Click <strong>Create token</strong>.</li>
+    </ol>
+    <p>Then configure registration options:</p>
+    <ul>
+      <li>Make sure <span class="highlight hl-green">Enable Remote Configuration is switched on</span>. This registers the collector in Fleet Management so you can change its pipelines from the browser later.</li>
+      <li><strong>Local attributes (optional):</strong> you can leave this empty.</li>
+    </ul>
+
+    <div class="callout warn">
+      <p>⚠️ <strong>Security Warning:</strong> <span class="highlight hl-yellow">The token appears in the install command on screen. Treat it like a password.</span> Don't paste it into documents or chat, and don't show it in screenshots or recordings. If it leaks, delete it in Grafana Cloud and create a new one.</p>
+    </div>
+
+    <!-- STEP 4 -->
+    <h2>4. Install Alloy on the Domain Controller</h2>
+    <ol>
+      <li>Under <strong>Install and run Grafana Alloy</strong>, click the command box to copy the command.</li>
+      <li>On the Domain Controller, open <strong>Command Prompt as Administrator</strong>.</li>
+    </ol>
+
+    <div class="callout tip">
+      <p>💡 The page says to run it in a <code>cmd.exe</code> terminal with administrator rights, not PowerShell. The command starts PowerShell itself.</p>
+    </div>
+
+    <ol start="3">
+      <li>Paste the command and press <strong>Enter</strong>.</li>
+    </ol>
+    <p>The installer downloads Alloy, gets its Fleet Management config, and starts the service. A successful run ends like this:</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>cmd.exe — Expected Output</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-comment">Downloading Alloy Windows Installer</span>
+<span class="tok-comment">Installing Alloy for Windows</span>
+<span class="tok-pipe">---</span> Retrieving Alloy Fleet Management config
+<span class="tok-pipe">---</span> Replacing Alloy config params with arg values
+Creating Alloy Fleet Management system environment variables
+<span class="tok-pipe">---</span> Moving finalized Alloy config to <span class="tok-str">C:\Program Files\GrafanaLabs\Alloy\config.alloy</span>
+<span class="tok-str">Alloy config file retrieved, configured, and installed successfully</span>
+Restarting Alloy service
+
+<span class="tok-label">Status   Name    DisplayName</span>
+<span class="tok-comment">------   ----    -----------</span>
+<span class="tok-str">Running</span>  <span class="tok-kw">Alloy</span>   Alloy</code></pre>
+    </div>
+
+    <!-- STEP 5 -->
+    <h2>5. Test the Connection</h2>
+    <ol>
+      <li>Go back to the <strong>Collector setup</strong> page in the browser.</li>
+      <li>Click <strong>Test Alloy connection</strong>.</li>
+      <li>You should see: <span class="highlight hl-green">"Awesome! Grafana Alloy is good to go."</span></li>
+    </ol>
+
+    <!-- STEP 6 -->
+    <h2>6. Check the Collector in Fleet Management</h2>
+    <ol>
+      <li>Go to <strong>Connections → Fleet Management → Inventory</strong>.</li>
+      <li>Your collector (<code>&lt;DC-NAME&gt;</code>) should show a green status and a recent <em>Last connection</em> time.</li>
+      <li>Click the collector and check these tabs:</li>
+    </ol>
+
+    <table>
+      <thead><tr><th>Tab</th><th>What you should see</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Health</strong></td><td>Healthy, with all components healthy (100%)</td></tr>
+        <tr><td><strong>Logs</strong></td><td>Logs from Alloy itself (<code>"source": "Alloy", "channel": "Application"</code>)</td></tr>
+        <tr><td><strong>Configuration</strong></td><td>The connected pipelines, including <code>self_monitoring_logs_windows</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <p>💡 So far, only Alloy's own logs are being collected. Security events don't arrive until you add the source in the next step.</p>
+    </div>
+
+    <!-- STEP 7 -->
+    <h2>7. Add the Windows Security Event Source</h2>
+    <p>The default <code>self_monitoring_logs_windows</code> pipeline already applies to every Windows collector and already writes to Grafana Cloud Loki. You'll add one component to it.</p>
+    <ol>
+      <li>On the collector's <strong>Configuration</strong> tab, under <strong>Connected pipelines</strong>, open <code>self_monitoring_logs_windows</code>. You can also find it under <strong>Fleet Management → Remote configuration</strong>.</li>
+      <li>Click the edit (pencil) icon to open <strong>Edit configuration</strong>.</li>
+      <li>Scroll to the bottom of the code editor and click <strong>Add Component</strong>.</li>
+      <li>Search for <code>loki</code> and select <code>loki.source.windowsevent</code>.</li>
+      <li>Fill in the form (leave other fields at defaults: <code>Xpath Query = *</code>, <code>Bookmark Path = DATA_PATH/bookmark.xml</code>):</li>
+    </ol>
+
+    <table>
+      <thead><tr><th>Field</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Label</strong></td><td><code>ad_security</code></td></tr>
+        <tr><td><strong>Forward To</strong></td><td><code>loki.write.grafana_cloud_loki.receiver</code></td></tr>
+        <tr><td><strong>Eventlog Name</strong></td><td><code>Security</code></td></tr>
+      </tbody>
+    </table>
+
+    <ol start="6">
+      <li>Save the component. This block is added to the end of the pipeline:</li>
+    </ol>
+
+    <div class="code-box">
+      <div class="code-bar"><span>Alloy Config (River)</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-kw">loki.source.windowsevent</span> <span class="tok-str">"ad_security"</span> {
+  <span class="tok-label">forward_to</span>    <span class="tok-op">=</span> [<span class="tok-func">loki.write.grafana_cloud_loki.receiver</span>]
+  <span class="tok-label">eventlog_name</span> <span class="tok-op">=</span> <span class="tok-str">"Security"</span>
+}</code></pre>
+    </div>
+
+    <ol start="7">
+      <li>Click <strong>Test configuration pipeline</strong>. It should report <span class="highlight hl-green">Configuration test passed (Syntax: Valid, Configuration: No issues)</span>.</li>
+      <li>Click <strong>Save</strong>.</li>
+    </ol>
+
+    <div class="callout warn">
+      <p>⚠️ <span class="highlight hl-yellow">Don't remove or change the existing <code>alloy_logs</code> component or the <code>loki.write "grafana_cloud_loki"</code> block.</span> Only add the new component.</p>
+    </div>
+
+    <!-- STEP 8 -->
+    <h2>8. Verify the Pipeline Was Applied</h2>
+    <ol>
+      <li>On <strong>Fleet Management → Remote configuration</strong>, <code>self_monitoring_logs_windows</code> should show <em>Last modified: a few seconds ago</em> and be <strong>Active</strong>.</li>
+      <li>Click the pipeline name. The <strong>Overview</strong> graph should show both sources feeding the Loki writer:</li>
+    </ol>
+
+    <div class="code-box">
+      <div class="code-bar"><span>Pipeline Topology</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-kw">loki.source.windowsevent</span> <span class="tok-str">"ad_security"</span> <span class="tok-op">──┐</span>
+                                         <span class="tok-op">├──►</span> <span class="tok-func">loki.write</span> <span class="tok-str">"grafana_cloud_loki"</span>
+<span class="tok-kw">loki.source.windowsevent</span> <span class="tok-str">"alloy_logs"</span>  <span class="tok-op">──┘</span></code></pre>
+    </div>
+
+    <ol start="3">
+      <li>Open the collector again. Its <strong>Configuration</strong> tab should say <span class="highlight hl-green">"Remote configuration successfully applied"</span>, and Health should still be 100%.</li>
+    </ol>
+
+    <div class="callout tip">
+      <p>💡 Alloy checks for new config every 60 seconds, so give it a minute.</p>
+    </div>
+
+    <!-- STEP 9 -->
+    <h2>9. Confirm Security Events in Explore</h2>
+    <ol>
+      <li>Click <strong>Explore</strong> in the left menu.</li>
+      <li>Select the logs data source, <code>grafanacloud-&lt;STACK&gt;-logs</code>.</li>
+      <li>Set the time range to <strong>Last 1 hour</strong>.</li>
+      <li>In <strong>Label filters</strong>, choose <code>computer = &lt;DC-FQDN&gt;</code>.</li>
+      <li>Click <strong>Run query</strong>.</li>
+    </ol>
+    <p>The equivalent query in <strong>Code</strong> mode:</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code>{<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>}</code></pre>
+    </div>
+
+    <p>You should now see events with <code>"source": "Microsoft-Windows-Security-Auditing"</code> and <code>"channel": "Security"</code>, for example <span class="highlight hl-blue">Event ID 4634 (Logoff) and 4624 (Logon)</span>.</p>
+
+    <!-- STEP 10 -->
+    <h2>10. Generate Test Failed Logons (Lab Only)</h2>
+    <ol>
+      <li>On the Domain Controller console, sign out or lock the session.</li>
+      <li>Choose <strong>Other user</strong>.</li>
+      <li>Enter <code>&lt;TEST-USER&gt;</code> with a wrong password, and repeat 2–3 times.</li>
+      <li>Sign back in with your admin account.</li>
+    </ol>
+
+    <div class="callout warn">
+      <p>⚠️ <span class="highlight hl-yellow">Only do this in a lab you're authorised to test.</span> Too many attempts can lock the account if a lockout policy is set.</p>
+    </div>
+
+    <!-- STEP 11 -->
+    <h2>11. Find the Failed Logons in Explore</h2>
+    <p>In <strong>Explore</strong>, keep the <code>computer</code> label filter and add a line filter:</p>
+    <ol>
+      <li>Click <strong>+ Operations → Line filters → Line contains</strong>.</li>
+      <li>Enter <code>failed</code>.</li>
+      <li>Click <strong>Run query</strong>.</li>
+    </ol>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code>{<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>} <span class="tok-op">|=</span> <span class="tok-str">`failed`</span></code></pre>
+    </div>
+
+    <p>Expand one result. A failed logon has <code>"event_id": 4625</code>, <code>"keywords": "Audit Failure"</code> and <code>"taskText": "Logon"</code>. The account details are inside <code>event_data</code>, for example:</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>Windows Security Event XML</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'TargetUserName'</span><span class="tok-kw">&gt;</span>jdoe<span class="tok-kw">&lt;/Data&gt;</span>
+<span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'TargetDomainName'</span><span class="tok-kw">&gt;</span>EXAMPLE<span class="tok-kw">&lt;/Data&gt;</span>
+<span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'Status'</span><span class="tok-kw">&gt;</span><span class="tok-num">0xc000006d</span><span class="tok-kw">&lt;/Data&gt;</span>
+<span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'SubStatus'</span><span class="tok-kw">&gt;</span><span class="tok-num">0xc000006a</span><span class="tok-kw">&lt;/Data&gt;</span>
+<span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'LogonType'</span><span class="tok-kw">&gt;</span><span class="tok-num">2</span><span class="tok-kw">&lt;/Data&gt;</span>
+<span class="tok-kw">&lt;Data</span> <span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'IpAddress'</span><span class="tok-kw">&gt;</span><span class="tok-num">127.0.0.1</span><span class="tok-kw">&lt;/Data&gt;</span></code></pre>
+    </div>
+
+    <p>Not every <code>4625</code> is a wrong password. Check the <code>SubStatus</code> (or <code>Status</code>) code:</p>
+
+    <table>
+      <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0xC000006A</code></td><td>Wrong password</td></tr>
+        <tr><td><code>0xC0000064</code></td><td>Username does not exist</td></tr>
+        <tr><td><code>0xC0000234</code></td><td>Account locked out</td></tr>
+        <tr><td><code>0xC0000072</code></td><td>Account disabled</td></tr>
+        <tr><td><code>0xC000015B</code></td><td>User not granted the requested logon type on this machine</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Common LogonType values:</strong> <code>2</code> interactive (console), <code>3</code> network, <code>7</code> unlock, <code>10</code> remote desktop.</p>
+
+    <!-- STEP 12 -->
+    <h2>12. Panel 1: Logon Activity Over Time</h2>
+    <ol>
+      <li>In <strong>Explore</strong>, switch the query editor to <strong>Code</strong> and enter:</li>
+    </ol>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL Metric Query</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code><span class="tok-func">sum</span>(<span class="tok-func">count_over_time</span>({<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>} <span class="tok-pipe">| json</span> <span class="tok-pipe">|</span> <span class="tok-label">event_id</span><span class="tok-op">=</span><span class="tok-num">`4624`</span> [<span class="tok-num">5m</span>]))</code></pre>
+    </div>
+
+    <ol start="2">
+      <li>Click <strong>Run query</strong>. A graph of successful logons appears.</li>
+      <li>Click <strong>Add → Add to dashboard</strong>.</li>
+      <li>Choose <strong>New dashboard</strong> and click <strong>Open dashboard</strong>.</li>
+      <li>Click <strong>Save</strong>, give the dashboard a title (for example <code>&lt;DC-NAME&gt; Security</code>), choose a folder, and click <strong>Save</strong>.</li>
+    </ol>
+
+    <!-- STEP 13 -->
+    <h2>13. Panel 2: Failed Logons</h2>
+    <ol>
+      <li>Go back to <strong>Explore</strong> and switch the editor to <strong>Builder</strong>.</li>
+      <li><strong>Label filters:</strong> <code>computer = &lt;DC-FQDN&gt;</code>.</li>
+      <li>Add <strong>Line contains →</strong> <code>failed</code>.</li>
+      <li>Add <strong>+ Operations → Formats → Json</strong>.</li>
+      <li>Add <strong>+ Operations → Label filters → Label filter expression:</strong> Label <code>event_id</code>, Operator <code>=</code>, Value <code>4625</code>.</li>
+    </ol>
+    <p>The query looks like this:</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code>{<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>} <span class="tok-op">|=</span> <span class="tok-str">`failed`</span> <span class="tok-pipe">| json</span> <span class="tok-pipe">|</span> <span class="tok-label">event_id</span><span class="tok-op">=</span><span class="tok-num">`4625`</span></code></pre>
+    </div>
+
+    <ol start="6">
+      <li>Click <strong>Run query</strong> and check that your test failures appear.</li>
+      <li>Click <strong>Add → Add to dashboard</strong>, choose <strong>Existing dashboard</strong>, select the dashboard from Step 12, and click <strong>Open dashboard</strong>.</li>
+    </ol>
+    <p>The new panel shows the full raw event lines. Those are hard to read, so the next step turns them into a table.</p>
+
+    <!-- STEP 14 -->
+    <h2>14. Turn the Failed-Logon Panel into a Username Table</h2>
+    <ol>
+      <li>On the new panel, open the panel menu and choose <strong>Edit</strong>.</li>
+      <li>In the visualisation picker (top right), change <strong>Logs</strong> to <strong>Table</strong>.</li>
+      <li>In the query editor, switch to <strong>Code</strong> and replace the query with:</li>
+    </ol>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL — Regexp Extraction</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code>{<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>}
+  <span class="tok-pipe">| json</span>
+  <span class="tok-pipe">|</span> <span class="tok-label">event_id</span><span class="tok-op">=</span><span class="tok-num">`4625`</span>
+  <span class="tok-pipe">| regexp</span> <span class="tok-regex">`TargetUserName'\\u003e(?P&lt;<span class="tok-label">target_user</span>&gt;[^\\]+)`</span>
+  <span class="tok-pipe">| line_format</span> <span class="tok-str">"{{.<span class="tok-label">target_user</span>}}"</span></code></pre>
+    </div>
+
+    <ol start="4">
+      <li>Under <strong>Transformations</strong>, add <strong>Organize fields by name</strong>. Keep <em>Time</em> and the <em>line</em> field, hide the rest, and rename the <em>line</em> field to <strong>User name</strong>.</li>
+      <li>Set the panel <strong>Title</strong> to <code>Failed logon attempts (4625)</code>.</li>
+      <li>Click <strong>Save</strong> to save the dashboard.</li>
+    </ol>
+    <p>The panel now shows one row per failed logon:</p>
+
+    <table>
+      <thead><tr><th>Time</th><th>User name</th></tr></thead>
+      <tbody>
+        <tr><td><code>2026-01-01 10:42:00</code></td><td><code>jdoe</code></td></tr>
+        <tr><td><code>2026-01-01 10:39:33</code></td><td><code>jdoe</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="content-card">
+      <h3>Why the regex looks like this</h3>
+      <p>In the raw log line Alloy sends to Loki, the <code>&lt;</code> and <code>&gt;</code> characters inside <code>event_data</code> are stored as the <span class="highlight hl-blue">JSON escapes <code>\u003c</code> and <code>\u003e</code></span>. Explore displays them as <code>&lt;</code> and <code>&gt;</code>, but the stored text actually contains:</p>
+      <div class="code-box">
+        <div class="code-bar"><span>Raw Escaped Payload</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre><code><span class="tok-comment">...</span><span class="tok-label">Name</span><span class="tok-op">=</span><span class="tok-str">'TargetUserName'</span><span class="tok-regex">\u003e</span><span class="tok-kw">jdoe</span><span class="tok-regex">\u003c</span>/Data<span class="tok-regex">\u003e</span><span class="tok-comment">...</span></code></pre>
+      </div>
+      <p>So the pattern:</p>
+      <ul>
+        <li>looks for <code>TargetUserName'</code> followed by a literal <code>\u003e</code> (the <code>\\</code> in the query matches one backslash),</li>
+        <li>then captures every character up to the next backslash (<code>[^\\]+</code>), which is where <code>\u003c/Data</code> begins.</li>
+      </ul>
+      <p>A regex written for <code>&lt;Data Name='TargetUserName'&gt;jdoe&lt;/Data&gt;</code>, or an Extract fields transformation using an <code>Account Name:</code> pattern, won't match, and that's why those columns came out empty.</p>
+    </div>
+
+    <div class="callout tip">
+      <p>💡 Grafana Assistant (the <strong>Ask Assistant / Chat</strong> button) can write or fix panel queries like this. Describe what you want (for example, <em>"show failed login attempts with the user name and time"</em>), then check the result against real data before you save.</p>
+    </div>
+
+    <h3>Optional: more columns from the same event</h3>
+    <p>You can pull other fields with the same pattern:</p>
+
+    <div class="code-box">
+      <div class="code-bar"><span>LogQL — Multi-Field Extraction</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre><code>{<span class="tok-label">computer</span><span class="tok-op">=</span><span class="tok-str">"&lt;DC-FQDN&gt;"</span>}
+  <span class="tok-pipe">| json</span>
+  <span class="tok-pipe">|</span> <span class="tok-label">event_id</span><span class="tok-op">=</span><span class="tok-num">`4625`</span>
+  <span class="tok-pipe">| regexp</span> <span class="tok-regex">`TargetUserName'\\u003e(?P&lt;<span class="tok-label">target_user</span>&gt;[^\\]+)`</span>
+  <span class="tok-pipe">| regexp</span> <span class="tok-regex">`IpAddress'\\u003e(?P&lt;<span class="tok-label">src_ip</span>&gt;[^\\]+)`</span>
+  <span class="tok-pipe">| regexp</span> <span class="tok-regex">`LogonType'\\u003e(?P&lt;<span class="tok-label">logon_type</span>&gt;[^\\]+)`</span>
+  <span class="tok-pipe">| regexp</span> <span class="tok-regex">`SubStatus'\\u003e(?P&lt;<span class="tok-label">sub_status</span>&gt;[^\\]+)`</span>
+  <span class="tok-pipe">| line_format</span> <span class="tok-str">"{{.<span class="tok-label">target_user</span>}} | {{.<span class="tok-label">src_ip</span>}} | type {{.<span class="tok-label">logon_type</span>}} | {{.<span class="tok-label">sub_status</span>}}"</span></code></pre>
+    </div>
+
+    <!-- STEP 15 -->
+    <h2>15. More Event IDs to Monitor</h2>
+    <p>Panels for other AD activity follow the same pattern. Swap the Event ID in the panel 2 query, and change <code>TargetUserName</code> in the regex to the field you want.</p>
+
+    <table>
+      <thead><tr><th>Event ID</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><strong>4624</strong></td><td>Successful logon</td></tr>
+        <tr><td><strong>4625</strong></td><td>Failed logon</td></tr>
+        <tr><td><strong>4740</strong></td><td>Account locked out</td></tr>
+        <tr><td><strong>4720 / 4726</strong></td><td>User account created / deleted</td></tr>
+        <tr><td><strong>4728 / 4729</strong></td><td>Member added to / removed from a global security group</td></tr>
+        <tr><td><strong>4732 / 4733</strong></td><td>Member added to / removed from a local security group</td></tr>
+        <tr><td><strong>4756 / 4757</strong></td><td>Member added to / removed from a universal security group</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <p>💡 <span class="highlight hl-pink">These only appear if Windows audits them.</span> By default, Domain Controllers audit logon success and failure. If account or group events don't show up, enable <strong>User Account Management</strong> and <strong>Security Group Management</strong> auditing under <em>Default Domain Controllers Policy → Advanced Audit Policy Configuration</em>.</p>
+    </div>
+
+    <!-- CONCLUSION -->
+    <h2>Conclusion</h2>
+    <p>Your Domain Controller now sends Windows Security events to Grafana Cloud through Grafana Alloy, and the pipeline is managed from Fleet Management. <span class="highlight hl-green">You have a dashboard that shows logon activity over time and lists failed logons by username.</span> From here you can add panels for lockouts and account or group changes, set up an alert on failed-logon spikes, or onboard more Domain Controllers by repeating Steps 2–6. The Security source is part of the default Windows pipeline, so new Windows collectors pick it up automatically.</p>
+  </article>
+
+  <footer class="footer">
+    <strong>San Lynn AUNG</strong> &nbsp;·&nbsp; Instructor: <strong>Dr Patrick the Matrix</strong>
+    <p>Active Directory Monitoring using Grafana — Hands-on Windows Security Auditing &amp; Observability Guide.</p>
+    <div class="tags">
+      <span class="tag">Active Directory</span><span class="tag">Grafana Cloud</span><span class="tag">Grafana Alloy</span><span class="tag">Loki</span><span class="tag">Fleet Management</span><span class="tag">Windows Security Logs</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById("themeToggle");
+  const key = "technical-portfolio-theme";
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (error) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  function setTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    const dark = theme === "dark";
+    button.textContent = dark ? "☀️ Light theme" : "🌙 Dark theme";
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.setAttribute("aria-pressed", String(dark));
+    try { localStorage.setItem(key, theme); } catch (error) {}
+  }
+
+  setTheme(saved || (prefersDark ? "dark" : "light"));
+  button.addEventListener("click", () => {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // Copy button handler using execCommand for iframe compatibility
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const codeEl = btn.closest(".code-box")?.querySelector("pre code");
+      if (!codeEl) return;
+      const ta = document.createElement("textarea");
+      ta.value = codeEl.innerText;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        if (document.execCommand("copy")) {
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 1500);
+        }
+      } catch (e) {}
+      document.body.removeChild(ta);
+    });
+  });
+})();
+</script>
+</body>
+</html>

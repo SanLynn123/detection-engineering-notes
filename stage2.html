@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detection Engineering Lab — Intermediate-to-Advanced Telemetry &amp; Correlation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --bg-page: #0b111e;
+      --bg-card: #11192b;
+      --bg-elev: #172238;
+      --bg-code: #0d1424;
+      --border-subtle: #24334f;
+      --border-muted: #1c273e;
+      --text-primary: #e6edf7;
+      --text-secondary: #b8c4d9;
+      --text-muted: #8696b0;
+      --grid-stroke: #1c2b45;
+      --link-idle: #334563;
+      --badge-bg: #11192b;
+
+      /* IDE Syntax Colors inside { ... } (Dark) */
+      --syn-brace: #93c5fd;
+      --syn-keyword: #c084fc;
+      --syn-field: #7dd3fc;
+      --syn-operator: #f472b6;
+      --syn-string: #86efac;
+      --syn-number: #fcd34d;
+      --syn-comment: #64748b;
+      --syn-alert: #fda4af;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --bg-elev: #edf2f8;
+      --bg-code: #f8fafc;
+      --border-subtle: #d4dde9;
+      --border-muted: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --grid-stroke: #e2e8f0;
+      --link-idle: #cbd5e1;
+      --badge-bg: #ffffff;
+
+      /* IDE Syntax Colors inside { ... } (Light) */
+      --syn-brace: #1d4ed8;
+      --syn-keyword: #7e22ce;
+      --syn-field: #0369a1;
+      --syn-operator: #be185d;
+      --syn-string: #15803d;
+      --syn-number: #b45309;
+      --syn-comment: #64748b;
+      --syn-alert: #be123c;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .font-mono-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .surface-elev {
+      background-color: var(--bg-elev);
+      border-color: var(--border-subtle);
+    }
+
+    .ide-query-block {
+      background-color: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11.5px;
+      line-height: 1.62;
+      overflow-x: auto;
+    }
+
+    .syn-brace { color: var(--syn-brace); font-weight: 700; }
+    .syn-keyword { color: var(--syn-keyword); font-weight: 600; }
+    .syn-field { color: var(--syn-field); }
+    .syn-operator { color: var(--syn-operator); font-weight: 600; }
+    .syn-string { color: var(--syn-string); }
+    .syn-number { color: var(--syn-number); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+    .syn-alert { color: var(--syn-alert); font-weight: 600; }
+
+    @keyframes pulse-halo {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.1; }
+    }
+    @keyframes blink-led {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.25; }
+    }
+    .pkt-halo { animation: pulse-halo 1.1s ease-in-out infinite; }
+    .led-blink { animation: blink-led 0.9s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-7 gap-4">
+
+  <!-- Top Bar: Scenario Tabs + Theme Switcher -->
+  <div class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="text-xs font-mono-tech uppercase tracking-widest" style="color: var(--syn-field);">Intermediate-to-Advanced Detection Engineering Lab</span>
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">Telemetry Resilience, Schema Drift &amp; Sequence Correlation</h1>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <span id="step-counter" class="font-mono-tech text-xs" style="color: var(--text-muted);">STEP 1 / 4</span>
+      <div id="step-badge" class="font-mono-tech text-xs px-3 py-1.5 rounded-full surface-elev border">
+        SCENARIO 1
+      </div>
+      <button
+        onclick="toggleTheme()"
+        class="font-mono-tech text-xs px-3.5 py-1.5 rounded-lg border surface-elev hover:opacity-90 transition cursor-pointer flex items-center gap-1.5"
+      >
+        <span id="theme-icon">&#9728;</span>
+        <span id="theme-label">Light UI</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4-Scenario Selector Bar -->
+  <div id="scenario-tabs" class="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+  <!-- Main Workspace: SVG Topology Stage + IDE Query Syntax Inspector -->
+  <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- SVG Stage (7 cols) -->
+    <div class="lg:col-span-7 rounded-2xl border surface-card p-4 shadow-lg flex flex-col justify-between">
+      <svg
+        id="lab-svg"
+        viewBox="0 0 760 340"
+        class="w-full h-auto overflow-visible select-none"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <filter id="pkt-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <pattern id="tech-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path id="grid-path" d="M 24 0 L 0 0 0 24" fill="none" stroke="#1c2b45" stroke-width="0.6" />
+          </pattern>
+        </defs>
+
+        <!-- Layer 1: Background Grid -->
+        <rect width="760" height="340" rx="12" fill="url(#tech-grid)" opacity="0.55" />
+
+        <!-- Layer 2: Links -->
+        <g id="layer-links">
+          <!-- Primary Horizontal Flow -->
+          <path id="path-SRC-COL" d="M 155 115 L 265 115" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-COL-SIEM" d="M 385 115 L 485 115" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-SIEM-DET" d="M 605 115 C 645 115, 645 245, 585 245" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-DET-SOC" d="M 465 245 L 365 245" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+
+          <!-- Secondary / Side-Branch Paths (Buffer Queue / Drop Sink / Allowlist Filter) -->
+          <path id="path-COL-BUF" d="M 325 155 L 325 205 L 155 205" stroke="#334563" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round" />
+          <path id="path-DET-DROP" d="M 525 285 L 525 322" stroke="#334563" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round" />
+        </g>
+
+        <!-- Layer 3: Architecture Nodes -->
+        <g id="layer-nodes">
+          <!-- Node 1: Telemetry Source (Top Left) -->
+          <g id="node-SRC" transform="translate(35, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#60a5fa" class="led-blink" />
+            <text id="src-title" class="node-title font-mono-tech" x="64" y="21" font-size="10" font-weight="700" text-anchor="middle">TELEMETRY SRC</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="src-pill" x="60" y="45" fill="#60a5fa" font-size="8.2" text-anchor="middle" class="font-mono-tech">Sysmon / NetFlow</text>
+            <text id="src-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8.2" text-anchor="middle">Raw Log Emitter</text>
+          </g>
+
+          <!-- Node 2: Collector / Router (Top Center) -->
+          <g id="node-COL" transform="translate(265, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#34d399" />
+            <text id="col-title" class="node-title font-mono-tech" x="64" y="21" font-size="10" font-weight="700" text-anchor="middle">COLLECTOR</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="col-pill" x="60" y="45" fill="#34d399" font-size="8.2" text-anchor="middle" class="font-mono-tech">Parser &amp; Queue</text>
+            <text id="col-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8.2" text-anchor="middle">Schema Mapper</text>
+          </g>
+
+          <!-- Node 3: SIEM Index / State Store (Top Right) -->
+          <g id="node-SIEM" transform="translate(485, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#34d399" />
+            <text id="siem-title" class="node-title font-mono-tech" x="64" y="21" font-size="10" font-weight="700" text-anchor="middle">SIEM INDEX</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="siem-pill" class="node-sub font-mono-tech" x="60" y="45" font-size="8.2" text-anchor="middle">ECS Hot Tier</text>
+            <text id="siem-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8.2" text-anchor="middle">Ingest Pipeline</text>
+          </g>
+
+          <!-- Node 4: Side Buffer / Dead-Letter Queue (Bottom Left) -->
+          <g id="node-BUF" transform="translate(35, 175)">
+            <rect class="node-box" x="0" y="0" width="120" height="72" rx="10" stroke="#334563" stroke-width="1.6" />
+            <circle cx="16" cy="17" r="3.5" fill="#f59e0b" />
+            <text id="buf-title" class="node-title font-mono-tech" x="64" y="20" font-size="9.5" font-weight="700" text-anchor="middle">DISK SPOOL / DLQ</text>
+            <rect class="node-pill" x="10" y="30" width="100" height="15" rx="4" />
+            <text id="buf-pill" x="60" y="40.5" fill="#f59e0b" font-size="8" text-anchor="middle" class="font-mono-tech">Backpressure</text>
+            <text id="buf-sub" class="node-sub font-mono-tech" x="60" y="59" font-size="8" text-anchor="middle">Overflow / Retry</text>
+          </g>
+
+          <!-- Node 5: Detection & Correlation Engine (Bottom Right) -->
+          <g id="node-DET" transform="translate(465, 205)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#f59e0b" />
+            <text id="det-title" class="node-title font-mono-tech" x="64" y="21" font-size="10" font-weight="700" text-anchor="middle">RULE ENGINE</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="det-pill" x="60" y="45" fill="#f59e0b" font-size="8.2" text-anchor="middle" class="font-mono-tech">EQL / Tuning</text>
+            <text id="det-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8.2" text-anchor="middle">Stateful Eval</text>
+          </g>
+
+          <!-- Node 6: SOC Escalation Queue (Bottom Center-Left) -->
+          <g id="node-SOC" transform="translate(245, 205)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#f43f5e" />
+            <text id="soc-title" class="node-title font-mono-tech" x="64" y="21" font-size="10" font-weight="700" text-anchor="middle">SOC QUEUE</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="soc-pill" x="60" y="45" fill="#f43f5e" font-size="8.2" text-anchor="middle" class="font-mono-tech">Signal Output</text>
+            <text id="soc-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8.2" text-anchor="middle">Analyst Triage</text>
+          </g>
+        </g>
+
+        <!-- Layer 4: Dynamic Link Badges -->
+        <g id="layer-badges"></g>
+
+        <!-- Layer 5: Animated Telemetry Packets -->
+        <g id="layer-packets" filter="url(#pkt-glow)"></g>
+      </svg>
+
+      <!-- Step Narrative -->
+      <div class="mt-3 pt-3 border-t" style="border-color: var(--border-muted);">
+        <h2 id="step-title" class="text-sm font-semibold"></h2>
+        <p id="step-desc" class="text-xs sm:text-sm mt-1 leading-relaxed" style="color: var(--text-secondary);"></p>
+      </div>
+    </div>
+
+    <!-- IDE Query Syntax { ... } Inspector (5 cols) -->
+    <div class="lg:col-span-5 rounded-2xl border surface-card p-4 shadow-lg flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-muted);">
+          <span class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--text-secondary);">IDE Rule &amp; Pipeline Syntax { }</span>
+          <span id="stage-tag" class="text-[11px] font-mono-tech px-2 py-0.5 rounded surface-elev border">SYNTAX { }</span>
+        </div>
+
+        <div id="ide-query-container" class="mt-3 space-y-3"></div>
+      </div>
+
+      <div id="status-pills" class="mt-3 pt-3 border-t space-y-1.5 text-xs font-mono-tech" style="border-color: var(--border-muted);"></div>
+    </div>
+  </div>
+
+  <!-- Step Navigation Bar -->
+  <div class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3">
+    <div id="step-buttons" class="flex flex-wrap items-center gap-2"></div>
+
+    <div class="flex items-center gap-2 text-xs font-mono-tech">
+      <button onclick="prevStep()" class="px-3 py-1.5 rounded-lg border surface-elev hover:opacity-90 cursor-pointer">&larr; Back</button>
+      <button onclick="nextStep()" class="px-3 py-1.5 rounded-lg border surface-elev hover:opacity-90 cursor-pointer">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Comprehensive Deep-Dive Summary Panel -->
+  <section class="w-full max-w-6xl rounded-2xl border surface-card p-5 sm:p-6 shadow-lg space-y-3">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <h3 id="summary-heading" class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--syn-field);">Scenario Deep-Dive Explanation</h3>
+      <span id="summary-tag" class="text-xs font-mono-tech" style="color: var(--text-muted);">Production Detection Engineering</span>
+    </div>
+    <p id="summary-p1" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+    <p id="summary-p2" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+  </section>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let currentTheme = "dark";
+
+    const scenarios = [
+      /* =========================================================================
+         SCENARIO 1: FALSE-POSITIVE TUNING (NOT ALLOWLISTS)
+         ========================================================================= */
+      {
+        id: "fp-tuning",
+        tabTitle: "1. False-Positive Tuning",
+        tabSub: "NOT Allowlists & Signer Scoping",
+        nodes: {
+          SRC: { title: "WIN-ENDPOINT", pill: "Sysmon EID 1", sub: "Admin & User Hosts" },
+          COL: { title: "COLLECTOR", pill: "Enrich Signer", sub: "Cert & Path Lookup" },
+          SIEM: { title: "SIEM INDEX", pill: "logs-endpoint-*", sub: "Process Telemetry" },
+          BUF: { title: "ALLOWLIST", pill: "Suppressed Noise", sub: "Verified Admin Tool" },
+          DET: { title: "RULE ENGINE", pill: "NOT Tuning", sub: "Precision Filter" },
+          SOC: { title: "SOC QUEUE", pill: "True Positives", sub: "High-Signal Alerts" }
+        },
+        summaryHeading: "Deep Dive: False-Positive Tuning Without Blind Spots",
+        summaryTag: "Precision Engineering · NOT Allowlists",
+        summaryP1: "Broad behavioral detections—such as flagging any unsigned or encoded PowerShell execution—quickly flood a SOC queue when legitimate administrative tools (SCCM, Intune, IT deployment scripts) trigger the same baseline pattern. However, naive exclusions like 'NOT process.name == powershell.exe' create massive blind spots that adversaries immediately exploit.",
+        summaryP2: "Production tuning uses multi-attribute compound exclusions inside { ... } blocks: combining parent process path, cryptographic code-signing subject, and service-account context. This suppresses predictable administrative noise at the rule engine while preserving full visibility if an attacker abuses the same binary from a user-writable directory or without a valid signature.",
+        steps: [
+          {
+            buttonLabel: "1. Noisy Baseline Rule",
+            badge: "HIGH ALERT FATIGUE",
+            stageTag: "BROAD RULE { }",
+            title: "Un-Tuned Rule Fires on Both Benign Admin Tools and Threats",
+            description: "A broad rule matching any encoded PowerShell execution generates 140 alerts per hour because corporate IT management agents routinely run encoded maintenance scripts.",
+            activeNodes: { SRC: "#60a5fa", DET: "#f59e0b", SOC: "#f43f5e" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "140 events/hr", x: 210, y: 96 },
+              "COL-SIEM": { color: "#34d399", label: "Indexed", x: 435, y: 96 },
+              "SIEM-DET": { color: "#f59e0b", label: "140 Matches", x: 660, y: 180 },
+              "DET-SOC": { color: "#f43f5e", label: "Queue Flood", x: 415, y: 226 }
+            },
+            packets: [
+              { pathId: "path-DET-SOC", label: "140 ALERTS", color: "#f43f5e", dur: "1.2s" }
+            ],
+            queryBlock: {
+              title: "baseline_ps_encoded",
+              comment: "// Overly broad detection causing analyst alert fatigue",
+              lines: [
+                [
+                  { type: "kw", text: "MATCH " },
+                  { type: "field", text: "process.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"powershell.exe"' }
+                ],
+                [
+                  { type: "kw", text: "AND " },
+                  { type: "field", text: "process.command_line" },
+                  { type: "op", text: " CONTAINS " },
+                  { type: "str", text: '"-EncodedCommand"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Alert Volume", value: "140 / hour (98% FP)", tone: "rose" },
+              { label: "Blind Spot Risk", value: "Low (Too Noisy)", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "2. Naive Exclusion Trap",
+            badge: "ANTI-PATTERN WARNING",
+            stageTag: "UNSAFE NOT { }",
+            title: "Over-Broad NOT Exclusion Creates an Attacker Bypass",
+            description: "Excluding by process parent name alone (NOT parent == 'services.exe') drops noise, but allows attackers running as SYSTEM services to evade detection completely.",
+            activeNodes: { DET: "#f43f5e", BUF: "#f59e0b" },
+            linkStates: {
+              "SIEM-DET": { color: "#f59e0b", label: "Evaluated", x: 660, y: 180 },
+              "DET-DROP": { color: "#f43f5e", label: "Evil Dropped!", x: 600, y: 306 }
+            },
+            packets: [
+              { pathId: "path-DET-DROP", label: "BYPASS", color: "#f43f5e", dur: "1.3s" }
+            ],
+            queryBlock: {
+              title: "unsafe_exclusion_antipattern",
+              comment: "// DANGEROUS: Single-field exclusion hides malicious services",
+              lines: [
+                [
+                  { type: "kw", text: "MATCH " },
+                  { type: "field", text: "process.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"powershell.exe"' },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "process.args" },
+                  { type: "op", text: " CONTAINS " },
+                  { type: "str", text: '"-enc"' }
+                ],
+                [
+                  { type: "alert", text: "AND NOT " },
+                  { type: "field", text: "process.parent.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"services.exe"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Alert Volume", value: "2 / hour", tone: "mint" },
+              { label: "Evasion Exposure", value: "CRITICAL (Service Bypass)", tone: "rose" }
+            ]
+          },
+          {
+            buttonLabel: "3. Compound NOT Tuning",
+            badge: "PRECISION ALLOWLIST",
+            stageTag: "SCOPED NOT { }",
+            title: "Multi-Attribute NOT Clause Isolates Verified Admin Activity",
+            description: "Scoping the NOT block to require an exact parent executable path, valid Microsoft/Vendor code signature, and expected script directory filters only known benign runs.",
+            activeNodes: { COL: "#34d399", DET: "#34d399", BUF: "#60a5fa" },
+            linkStates: {
+              "COL-SIEM": { color: "#34d399", label: "Signer Enriched", x: 435, y: 96 },
+              "SIEM-DET": { color: "#34d399", label: "Compound Eval", x: 660, y: 180 },
+              "DET-DROP": { color: "#60a5fa", label: "138 Benign Filtered", x: 605, y: 306 }
+            },
+            packets: [
+              { pathId: "path-DET-DROP", label: "FP TUNED", color: "#60a5fa", dur: "1.5s" }
+            ],
+            queryBlock: {
+              title: "scoped_allowlist_rule",
+              comment: "// Require ALL 3 benign attributes before suppressing",
+              lines: [
+                [
+                  { type: "kw", text: "MATCH " },
+                  { type: "field", text: "process.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"powershell.exe"' },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "process.args" },
+                  { type: "op", text: " CONTAINS " },
+                  { type: "str", text: '"-enc"' }
+                ],
+                [
+                  { type: "kw", text: "AND NOT (" },
+                  { type: "field", text: "process.parent.executable" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"C:\\\\Windows\\\\CCM\\\\CcmExec.exe"' }
+                ],
+                [
+                  { type: "kw", text: "  AND " },
+                  { type: "field", text: "process.parent.code_signature.trusted" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "true" },
+                  { type: "kw", text: ")" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Benign Noise Filtered", value: "138 / 140 suppressed", tone: "sky" },
+              { label: "Signature Integrity", value: "Verified Trusted", tone: "mint" }
+            ]
+          },
+          {
+            buttonLabel: "4. True Positive Escalates",
+            badge: "HIGH-FIDELITY SIGNAL",
+            stageTag: "VERIFIED ALERT { }",
+            title: "Unsigned Phishing Child Bypasses Allowlist and Fires Alert",
+            description: "When winword.exe spawns encoded PowerShell, it fails the CcmExec.exe signer allowlist and immediately escalates to the SOC queue with high confidence.",
+            activeNodes: { DET: "#f43f5e", SOC: "#f43f5e" },
+            linkStates: {
+              "SIEM-DET": { color: "#f59e0b", label: "Not Allowlisted", x: 660, y: 180 },
+              "DET-SOC": { color: "#f43f5e", label: "2 True Alerts", x: 415, y: 226 }
+            },
+            packets: [
+              { pathId: "path-DET-SOC", label: "TRUE HIT", color: "#f43f5e", dur: "1.4s" }
+            ],
+            queryBlock: {
+              title: "escalated_signal",
+              comment: "// Allowlist evaluated FALSE -> high-confidence alert emitted",
+              lines: [
+                [
+                  { type: "kw", text: "EMIT " },
+                  { type: "field", text: "alert.severity" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"HIGH"' },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "false_positive_rate" },
+                  { type: "op", text: " < " },
+                  { type: "num", text: "0.02" }
+                ],
+                [
+                  { type: "kw", text: "WHERE " },
+                  { type: "field", text: "process.parent.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"winword.exe"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Signal-to-Noise", value: "98.5% Precision", tone: "mint" },
+              { label: "SOC Queue Load", value: "2 Actionable Cases/hr", tone: "rose" }
+            ]
+          }
+        ]
+      },
+
+      /* =========================================================================
+         SCENARIO 2: MULTI-EVENT SEQUENCE CORRELATION
+         ========================================================================= */
+      {
+        id: "sequence-correlation",
+        tabTitle: "2. Sequence Correlation",
+        tabSub: "Stateful EQL & Time Windows",
+        nodes: {
+          SRC: { title: "AUTH & EDR", pill: "EID 4625 / 4624", sub: "Multi-Source Events" },
+          COL: { title: "COLLECTOR", pill: "Time Sync NTP", sub: "Ordered Stream" },
+          SIEM: { title: "STATE STORE", pill: "Entity Buffer", sub: "Grouped by Host/User" },
+          BUF: { title: "TIMER WINDOW", pill: "maxspan = 5m", sub: "Sliding State TTL" },
+          DET: { title: "EQL ENGINE", pill: "Sequence [1..3]", sub: "Causal Chain Match" },
+          SOC: { title: "SOC QUEUE", pill: "Incident Chain", sub: "Correlated Attack" }
+        },
+        summaryHeading: "Deep Dive: Stateful Multi-Event Sequence Correlation",
+        summaryTag: "Event Query Language (EQL) · Causal Chains",
+        summaryP1: "Individual low-severity events—such as a failed logon, a single outbound connection, or a scheduled task query—happen constantly in enterprise networks and rarely justify waking an analyst on their own. Attackers, however, leave causal chains across time: brute-force failures followed by a sudden successful authentication and immediate discovery or persistence commands on the same entity.",
+        summaryP2: "Stateful sequence engines group events by shared join keys (such as user.name and host.id) inside a bounded time window (maxspan). Instead of firing on isolated steps, the engine holds partial state in memory and triggers a high-confidence incident only when Stage 1 -> Stage 2 -> Stage 3 occur in causal order before the window expires.",
+        steps: [
+          {
+            buttonLabel: "1. Stage 1: Failed Logons",
+            badge: "SEQUENCE STATE [1/3]",
+            stageTag: "EQL STAGE 1 { }",
+            title: "Threshold of Failed Logons Initializes Sequence State",
+            description: "Five failed Kerberos/NTLM logons (Event ID 4625) for user 'corp\\j.doe' open a stateful correlation tracker keyed by user.name with a 5-minute TTL.",
+            activeNodes: { SRC: "#60a5fa", SIEM: "#60a5fa", BUF: "#f59e0b" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "5x EID 4625", x: 210, y: 96 },
+              "COL-SIEM": { color: "#60a5fa", label: "Key: j.doe", x: 435, y: 96 },
+              "COL-BUF": { color: "#f59e0b", label: "TTL 300s", x: 225, y: 188 }
+            },
+            packets: [
+              { pathId: "path-SRC-COL", label: "4625 x5", color: "#60a5fa", dur: "1.4s" }
+            ],
+            queryBlock: {
+              title: "sequence_by_user_host",
+              comment: "// Stage 1 matched: holding state in memory for 5m",
+              lines: [
+                [
+                  { type: "kw", text: "SEQUENCE BY " },
+                  { type: "field", text: "user.name" },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "source.ip" },
+                  { type: "kw", text: " WITH " },
+                  { type: "field", text: "maxspan" },
+                  { type: "op", text: " = " },
+                  { type: "num", text: "5m" }
+                ],
+                [
+                  { type: "kw", text: "  [AUTH_FAIL] " },
+                  { type: "field", text: "event.code" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "4625" },
+                  { type: "kw", text: " COUNT " },
+                  { type: "op", text: ">= " },
+                  { type: "num", text: "5" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Sequence Progress", value: "1 of 3 Stages Held", tone: "sky" },
+              { label: "Window Remaining", value: "285 seconds", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "2. Stage 2: Sudden Success",
+            badge: "SEQUENCE STATE [2/3]",
+            stageTag: "EQL STAGE 2 { }",
+            title: "Successful Logon from Same Source Advances State Machine",
+            description: "Within 40 seconds, Event ID 4624 (Logon Success) arrives for the exact same user.name and source.ip, advancing the correlation state to Stage 2 without alerting yet.",
+            activeNodes: { SIEM: "#34d399", DET: "#f59e0b" },
+            linkStates: {
+              "COL-SIEM": { color: "#34d399", label: "EID 4624", x: 435, y: 96 },
+              "SIEM-DET": { color: "#f59e0b", label: "State 1 -> 2", x: 660, y: 180 }
+            },
+            packets: [
+              { pathId: "path-SIEM-DET", label: "4624 OK", color: "#34d399", dur: "1.4s" }
+            ],
+            queryBlock: {
+              title: "sequence_stage_2",
+              comment: "// Join key matches Stage 1 -> advance state machine",
+              lines: [
+                [
+                  { type: "kw", text: "  [AUTH_OK] " },
+                  { type: "field", text: "event.code" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "4624" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "winlog.logon.type" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "3" }
+                ],
+                [
+                  { type: "kw", text: "  JOIN ON " },
+                  { type: "field", text: "user.name" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"corp\\\\j.doe"' },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "delta_sec" },
+                  { type: "op", text: " <= " },
+                  { type: "num", text: "40" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Sequence Progress", value: "2 of 3 Stages Held", tone: "amber" },
+              { label: "Noise Avoided", value: "No Standalone Alert", tone: "mint" }
+            ]
+          },
+          {
+            buttonLabel: "3. Stage 3: Recon Execution",
+            badge: "SEQUENCE COMPLETE [3/3]",
+            stageTag: "EQL STAGE 3 { }",
+            title: "Immediate Post-Auth Reconnaissance Completes Attack Chain",
+            description: "Ninety seconds after logon, nltest.exe /domain_trusts executes under the same user context. All 3 stages complete within maxspan=5m and trigger a unified incident.",
+            activeNodes: { DET: "#f43f5e", SOC: "#f43f5e" },
+            linkStates: {
+              "SIEM-DET": { color: "#f43f5e", label: "Stage 3 Hit", x: 660, y: 180 },
+              "DET-SOC": { color: "#f43f5e", label: "Chain Alert", x: 415, y: 226 }
+            },
+            packets: [
+              { pathId: "path-DET-SOC", label: "INCIDENT", color: "#f43f5e", dur: "1.3s" }
+            ],
+            queryBlock: {
+              title: "sequence_complete_emit",
+              comment: "// Stage 3 matched within 5m -> emit correlated incident",
+              lines: [
+                [
+                  { type: "kw", text: "  [RECON] " },
+                  { type: "field", text: "process.name" },
+                  { type: "op", text: " IN " },
+                  { type: "str", text: '["nltest.exe", "whoami.exe"]' }
+                ],
+                [
+                  { type: "kw", text: "EMIT " },
+                  { type: "field", text: "incident.title" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"Brute Force -> Logon -> AD Recon"' },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "severity" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"CRITICAL"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Chain Duration", value: "2m 10s (Within 5m)", tone: "rose" },
+              { label: "Linked Events", value: "7 Events Bundled", tone: "sky" }
+            ]
+          },
+          {
+            buttonLabel: "4. Window Expiration",
+            badge: "STATE GC / EVICTION",
+            stageTag: "TTL EVICT { }",
+            title: "Incomplete Sequences Evict Cleanly to Prevent Memory Leaks",
+            description: "If no reconnaissance occurs within 300 seconds, the state store evicts the partial entry so high-volume networks do not exhaust collector or engine RAM.",
+            activeNodes: { SIEM: "#64748b", BUF: "#34d399" },
+            linkStates: {
+              "COL-BUF": { color: "#34d399", label: "TTL Evicted", x: 225, y: 188 }
+            },
+            packets: [
+              { pathId: "path-COL-BUF", label: "GC FREE", color: "#34d399", dur: "1.6s" }
+            ],
+            queryBlock: {
+              title: "state_eviction_policy",
+              comment: "// Expire incomplete sequence buckets after maxspan",
+              lines: [
+                [
+                  { type: "kw", text: "ON EXPIRE " },
+                  { type: "field", text: "elapsed_sec" },
+                  { type: "op", text: " > " },
+                  { type: "num", text: "300" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "stages_matched" },
+                  { type: "op", text: " < " },
+                  { type: "num", text: "3" }
+                ],
+                [
+                  { type: "kw", text: "ACTION " },
+                  { type: "field", text: "state_bucket.evict" },
+                  { type: "op", text: " = " },
+                  { type: "num", text: "true" },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "emit_alert" },
+                  { type: "op", text: " = " },
+                  { type: "num", text: "false" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Engine State RAM", value: "Bounded (< 512 MB)", tone: "mint" },
+              { label: "False Alert Emitted", value: "None", tone: "neutral" }
+            ]
+          }
+        ]
+      },
+
+      /* =========================================================================
+         SCENARIO 3: INGESTION BACKPRESSURE & DROPPED-LOG SCENARIOS
+         ========================================================================= */
+      {
+        id: "backpressure",
+        tabTitle: "3. Ingestion Backpressure",
+        tabSub: "Queue Saturation & Drop Risks",
+        nodes: {
+          SRC: { title: "FIREWALL / EDR", pill: "45k EPS Burst", sub: "Traffic Spike" },
+          COL: { title: "COLLECTOR", pill: "Mem Queue 92%", sub: "Worker Saturation" },
+          SIEM: { title: "SIEM INDEXER", pill: "HTTP 429 Bulk", sub: "Write Throttled" },
+          BUF: { title: "PERSISTENT DISK", pill: "Ring Buffer", sub: "Spillover Queue" },
+          DET: { title: "HEALTH MONITOR", pill: "Gap Detection", sub: "Heartbeat Check" },
+          SOC: { title: "SOC OPS ALERT", pill: "Blindness Risk", sub: "Telemetry Gap" }
+        },
+        summaryHeading: "Deep Dive: Ingestion Backpressure & Telemetry Blindness",
+        summaryTag: "Pipeline Resilience · Queue Saturation & Drop Policies",
+        summaryP1: "During DDoS events, ransomware lateral movement bursts, or verbose firewall debug changes, event rates (EPS) can jump 10x in seconds. If the SIEM indexer slows down and responds with HTTP 429 (Too Many Requests), backpressure ripples backward into the collector's memory queue.",
+        summaryP2: "Without persistent disk spillover and priority routing, a saturated memory queue silently drops tail events—often discarding high-value authentication or process logs while keeping noisy firewall denies. Detection engineers monitor collector drop counters and heartbeat gaps so telemetry loss triggers an operational alert rather than silent SOC blindness.",
+        steps: [
+          {
+            buttonLabel: "1. Steady-State Flow",
+            badge: "HEALTHY INGEST",
+            stageTag: "NOMINAL RATE { }",
+            title: "Normal 4,000 EPS Flows Within Indexer Write Capacity",
+            description: "Under baseline load, the collector batches events into memory and flushes to the SIEM indexer with 15% queue utilization and zero dropped records.",
+            activeNodes: { SRC: "#34d399", COL: "#34d399", SIEM: "#34d399" },
+            linkStates: {
+              "SRC-COL": { color: "#34d399", label: "4k EPS", x: 210, y: 96 },
+              "COL-SIEM": { color: "#34d399", label: "HTTP 200 OK", x: 435, y: 96 }
+            },
+            packets: [
+              { pathId: "path-SRC-COL", label: "4k EPS", color: "#34d399", dur: "1.5s" },
+              { pathId: "path-COL-SIEM", label: "BULK OK", color: "#34d399", dur: "1.5s" }
+            ],
+            queryBlock: {
+              title: "pipeline_health_nominal",
+              comment: "// Collector queue depth and SIEM bulk acks healthy",
+              lines: [
+                [
+                  { type: "kw", text: "ASSERT " },
+                  { type: "field", text: "ingest.eps" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "4000" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "queue.fill_pct" },
+                  { type: "op", text: " <= " },
+                  { type: "num", text: "15" }
+                ],
+                [
+                  { type: "kw", text: "WHERE " },
+                  { type: "field", text: "siem.bulk_status" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "200" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "dropped_events" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "0" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Collector Memory Queue", value: "15% Utilized", tone: "mint" },
+              { label: "Dropped Events", value: "0 / sec", tone: "neutral" }
+            ]
+          },
+          {
+            buttonLabel: "2. 10x Burst & HTTP 429",
+            badge: "BACKPRESSURE SIGNAL",
+            stageTag: "THROTTLED 429 { }",
+            title: "Traffic Spike Triggers Indexer 429 Rejections",
+            description: "A 45,000 EPS firewall burst saturates SIEM indexing threads. The SIEM returns HTTP 429 backpressure, stalling collector flush workers.",
+            activeNodes: { SRC: "#f59e0b", COL: "#f59e0b", SIEM: "#f43f5e" },
+            linkStates: {
+              "SRC-COL": { color: "#f59e0b", label: "45k EPS Burst!", x: 210, y: 96 },
+              "COL-SIEM": { color: "#f43f5e", label: "HTTP 429 Retry", x: 435, y: 96 }
+            },
+            packets: [
+              { pathId: "path-SRC-COL", label: "BURST", color: "#f59e0b", dur: "0.9s" },
+              { pathId: "path-COL-SIEM", label: "429", color: "#f43f5e", dur: "1.3s", reverse: true }
+            ],
+            queryBlock: {
+              title: "backpressure_detected",
+              comment: "// Downstream SIEM rejecting bulk batches under burst",
+              lines: [
+                [
+                  { type: "kw", text: "WHEN " },
+                  { type: "field", text: "ingest.eps" },
+                  { type: "op", text: " >= " },
+                  { type: "num", text: "45000" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "siem.http_code" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "429" }
+                ],
+                [
+                  { type: "kw", text: "TRIGGER " },
+                  { type: "field", text: "backoff.mode" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"exponential"' },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "queue.fill_pct" },
+                  { type: "op", text: " -> " },
+                  { type: "num", text: "94" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Memory Queue Depth", value: "94% (Critical)", tone: "rose" },
+              { label: "Indexer Response", value: "HTTP 429 Too Many Requests", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "3. Disk Spillover vs Drop",
+            badge: "SURVIVABILITY POLICY",
+            stageTag: "OVERFLOW POLICY { }",
+            title: "Priority Routing Spills Critical Logs to Disk & Sheds Low-Value Noise",
+            description: "To prevent silent loss of endpoint security events, the collector routes Sysmon/Auth logs to a persistent disk ring buffer while shedding noisy firewall debug logs.",
+            activeNodes: { COL: "#f59e0b", BUF: "#34d399" },
+            linkStates: {
+              "COL-BUF": { color: "#34d399", label: "Spill EID 1/4624", x: 225, y: 188 },
+              "SIEM-DET": { color: "#f59e0b", label: "Drop Metric +1", x: 660, y: 180 }
+            },
+            packets: [
+              { pathId: "path-COL-BUF", label: "DISK SPOOL", color: "#34d399", dur: "1.3s" }
+            ],
+            queryBlock: {
+              title: "load_shedding_policy",
+              comment: "// Preserve auth/EDR on disk; shed noisy UDP drops",
+              lines: [
+                [
+                  { type: "kw", text: "IF " },
+                  { type: "field", text: "queue.fill_pct" },
+                  { type: "op", text: " > " },
+                  { type: "num", text: "85" },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "log.tier" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"tier1_edr_auth"' }
+                ],
+                [
+                  { type: "kw", text: "  ROUTE TO " },
+                  { type: "str", text: '"disk_ring_buffer_50gb"' }
+                ],
+                [
+                  { type: "kw", text: "ELSE WHERE " },
+                  { type: "field", text: "log.tier" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"tier3_fw_noise"' },
+                  { type: "kw", text: " DROP AND INCREMENT " },
+                  { type: "field", text: "metric.shed_count" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Tier-1 EDR/Auth Loss", value: "0% (Disk Spool Protected)", tone: "mint" },
+              { label: "Tier-3 Firewall Noise", value: "Shedded (31k EPS)", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "4. Gap Alert & Drain",
+            badge: "TELEMETRY AUDIT",
+            stageTag: "GAP MONITOR { }",
+            title: "Meta-Detection Alerts SOC on Telemetry Drop & Drains Disk Spool",
+            description: "A pipeline health rule alerts the SOC that Tier-3 firewall visibility degraded for 90 seconds, while the disk ring buffer safely drains buffered EDR logs to the SIEM.",
+            activeNodes: { BUF: "#60a5fa", SIEM: "#34d399", DET: "#f43f5e", SOC: "#f43f5e" },
+            linkStates: {
+              "COL-BUF": { color: "#60a5fa", label: "Drain Spool", x: 225, y: 188 },
+              "COL-SIEM": { color: "#34d399", label: "Catch-Up Flush", x: 435, y: 96 },
+              "DET-SOC": { color: "#f43f5e", label: "Gap Warning", x: 415, y: 226 }
+            },
+            packets: [
+              { pathId: "path-COL-BUF", label: "DRAIN", color: "#60a5fa", dur: "1.4s", reverse: true },
+              { pathId: "path-DET-SOC", label: "GAP ALERT", color: "#f43f5e", dur: "1.5s" }
+            ],
+            queryBlock: {
+              title: "telemetry_gap_detection",
+              comment: "// Alert SOC whenever any collector reports dropped events",
+              lines: [
+                [
+                  { type: "kw", text: "MONITOR " },
+                  { type: "field", text: "collector.dropped_events_delta" },
+                  { type: "op", text: " > " },
+                  { type: "num", text: "0" }
+                ],
+                [
+                  { type: "kw", text: "OR " },
+                  { type: "field", text: "host.heartbeat_lag_sec" },
+                  { type: "op", text: " > " },
+                  { type: "num", text: "60" },
+                  { type: "kw", text: " EMIT " },
+                  { type: "str", text: '"PIPELINE_BLINDNESS_WARN"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Spool Recovery", value: "Draining @ 8k EPS", tone: "sky" },
+              { label: "SOC Visibility Status", value: "Gap Audited & Flagged", tone: "rose" }
+            ]
+          }
+        ]
+      },
+
+      /* =========================================================================
+         SCENARIO 4: RAW VS. NORMALIZED FIELD DISCREPANCIES (ONBOARDING)
+         ========================================================================= */
+      {
+        id: "schema-onboarding",
+        tabTitle: "4. Schema Discrepancies",
+        tabSub: "Raw vs. Normalized Onboarding",
+        nodes: {
+          SRC: { title: "NEW LOG SOURCE", pill: "Vendor CEF / JSON", sub: "Onboarding Feed" },
+          COL: { title: "INGEST PIPELINE", pill: "Field Mapping", sub: "Rename & Coerce" },
+          SIEM: { title: "SIEM INDEX", pill: "ECS Target Schema", sub: "Validated Fields" },
+          BUF: { title: "SCHEMA QUARANTINE", pill: "Unmapped / Drift", sub: "Audit Review" },
+          DET: { title: "SIGMA RULE", pill: "Expects ECS Keys", sub: "Cross-Vendor Rule" },
+          SOC: { title: "SOC QUEUE", pill: "Rule Validation", sub: "Purple Team Test" }
+        },
+        summaryHeading: "Deep Dive: Raw vs. Normalized Field Discrepancies During Onboarding",
+        summaryTag: "Log Source Onboarding · Schema Alignment & Type Coercion",
+        summaryP1: "When onboarding a new firewall, cloud audit log, or EDR vendor, detection rules often fail silently even though logs are visibly arriving in the SIEM. The culprit is schema mismatch: a vendor might emit 'src_ip', 'ClientIP', or 'saddr' as an array or string with port suffixes, whereas your Sigma/EQL rules query standardized ECS fields like 'source.ip' (IP type) and 'user.name' (lowercase keyword).",
+        summaryP2: "Proper onboarding validates four failure modes before promoting a source to production: field name misalignment, data type mismatch (string vs. integer/IP), case sensitivity ('Admin' vs. 'admin'), and timestamp timezone skew. Enforcing a mapping contract at ingest guarantees existing rules fire reliably on day one.",
+        steps: [
+          {
+            buttonLabel: "1. Raw Vendor Payload",
+            badge: "UNMAPPED SOURCE",
+            stageTag: "RAW VENDOR { }",
+            title: "Newly Onboarded Appliance Ships Proprietary Field Names & Types",
+            description: "A newly connected VPN/proxy appliance ships 'ClientIP', string-typed 'DstPort: \"443\"', and mixed-case 'UserPrincipal' that do not match standard SIEM schema.",
+            activeNodes: { SRC: "#60a5fa", COL: "#f59e0b" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "Raw Vendor JSON", x: 210, y: 96 }
+            },
+            packets: [
+              { pathId: "path-SRC-COL", label: "RAW", color: "#60a5fa", dur: "1.4s" }
+            ],
+            queryBlock: {
+              title: "raw_vendor_payload",
+              comment: "// Non-standard keys, string port, and uppercase domain",
+              lines: [
+                [
+                  { type: "field", text: '"ClientIP"' },
+                  { type: "op", text: ": " },
+                  { type: "str", text: '"203.0.113.88:51422"' },
+                  { type: "plain", text: "," }
+                ],
+                [
+                  { type: "field", text: '"DstPort"' },
+                  { type: "op", text: ": " },
+                  { type: "str", text: '"443"' },
+                  { type: "comment", text: "  // String instead of int!" }
+                ],
+                [
+                  { type: "field", text: '"UserPrincipal"' },
+                  { type: "op", text: ": " },
+                  { type: "str", text: '"CORP\\\\A.Rahman"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "ECS Compliance", value: "0% (Raw Keys Only)", tone: "amber" },
+              { label: "Type Conflict", value: "DstPort is String + Port in IP", tone: "rose" }
+            ]
+          },
+          {
+            buttonLabel: "2. Silent Rule Miss",
+            badge: "SILENT FAILURE",
+            stageTag: "RULE MISS { }",
+            title: "Existing Detection Rule Silently Misses Unnormalized Events",
+            description: "Because the detection rule queries 'source.ip' and integer 'destination.port == 443', it returns zero hits even during an active red-team test.",
+            activeNodes: { SIEM: "#f59e0b", DET: "#f43f5e", BUF: "#f59e0b" },
+            linkStates: {
+              "COL-SIEM": { color: "#f59e0b", label: "Unmapped Pass-Thru", x: 435, y: 96 },
+              "SIEM-DET": { color: "#f43f5e", label: "0 Hits (Field Null)", x: 660, y: 180 },
+              "COL-BUF": { color: "#f59e0b", label: "Schema Drift", x: 225, y: 188 }
+            },
+            packets: [
+              { pathId: "path-SIEM-DET", label: "MISS", color: "#f43f5e", dur: "1.5s" }
+            ],
+            queryBlock: {
+              title: "existing_ecs_detection",
+              comment: "// Evaluates NULL because ClientIP != source.ip",
+              lines: [
+                [
+                  { type: "kw", text: "WHERE " },
+                  { type: "field", text: "source.ip" },
+                  { type: "op", text: " IN " },
+                  { type: "field", text: "threat_intel.ioc_ips" },
+                  { type: "comment", text: " // NULL!" }
+                ],
+                [
+                  { type: "kw", text: "AND " },
+                  { type: "field", text: "destination.port" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "443" },
+                  { type: "comment", text: " // Type mismatch!" }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Detection Coverage", value: "BROKEN (Silent Miss)", tone: "rose" },
+              { label: "Root Cause", value: "Missing Ingest Processor", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "3. Ingest Coercion & Map",
+            badge: "NORMALIZATION PIPELINE",
+            stageTag: "INGEST MAP { }",
+            title: "Ingest Pipeline Splits IP:Port, Casts Integer, and Normalizes Case",
+            description: "An ingest processor splits 'ClientIP' into 'source.ip' and 'source.port', casts 'destination.port' to integer, lowercases 'user.name', and preserves raw original fields.",
+            activeNodes: { COL: "#34d399", SIEM: "#34d399" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "Raw Input", x: 210, y: 96 },
+              "COL-SIEM": { color: "#34d399", label: "ECS Coerced", x: 435, y: 96 }
+            },
+            packets: [
+              { pathId: "path-COL-SIEM", label: "MAPPED", color: "#34d399", dur: "1.3s" }
+            ],
+            queryBlock: {
+              title: "ecs_onboarding_processor",
+              comment: "// Grok split, type cast, and lowercase normalization",
+              lines: [
+                [
+                  { type: "kw", text: "SPLIT " },
+                  { type: "field", text: "ClientIP" },
+                  { type: "kw", text: " INTO " },
+                  { type: "field", text: "source.ip" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"203.0.113.88"' },
+                  { type: "plain", text: ", " },
+                  { type: "field", text: "source.port" },
+                  { type: "op", text: " = " },
+                  { type: "num", text: "51422" }
+                ],
+                [
+                  { type: "kw", text: "CAST " },
+                  { type: "field", text: "destination.port" },
+                  { type: "op", text: " = " },
+                  { type: "num", text: "443" },
+                  { type: "plain", text: ", " },
+                  { type: "kw", text: "LOWER " },
+                  { type: "field", text: "user.name" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"corp\\\\a.rahman"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Field Type Validation", value: "IP + Int + Keyword Valid", tone: "mint" },
+              { label: "Raw Event Retention", value: "Preserved in event.original", tone: "sky" }
+            ]
+          },
+          {
+            buttonLabel: "4. Purple Team Verified",
+            badge: "ONBOARDING SIGNED OFF",
+            stageTag: "RULE VERIFIED { }",
+            title: "Replayed Test Event Matches Cross-Vendor Rule and Fires Alert",
+            description: "Replaying the IOC test event confirms the normalized fields match the existing Sigma/EQL detection rule, validating onboarding completeness.",
+            activeNodes: { SIEM: "#34d399", DET: "#34d399", SOC: "#f43f5e" },
+            linkStates: {
+              "COL-SIEM": { color: "#34d399", label: "ECS Valid", x: 435, y: 96 },
+              "SIEM-DET": { color: "#34d399", label: "Rule Matched", x: 660, y: 180 },
+              "DET-SOC": { color: "#f43f5e", label: "Verified Hit", x: 415, y: 226 }
+            },
+            packets: [
+              { pathId: "path-SIEM-DET", label: "MATCH", color: "#34d399", dur: "1.3s" },
+              { pathId: "path-DET-SOC", label: "PASS", color: "#f43f5e", dur: "1.3s" }
+            ],
+            queryBlock: {
+              title: "onboarding_signoff_check",
+              comment: "// Replay test confirms cross-vendor rule compatibility",
+              lines: [
+                [
+                  { type: "kw", text: "VERIFY " },
+                  { type: "field", text: "source.ip" },
+                  { type: "op", text: " == " },
+                  { type: "str", text: '"203.0.113.88"' },
+                  { type: "kw", text: " AND " },
+                  { type: "field", text: "destination.port" },
+                  { type: "op", text: " == " },
+                  { type: "num", text: "443" }
+                ],
+                [
+                  { type: "kw", text: "STATUS " },
+                  { type: "field", text: "onboarding.gate" },
+                  { type: "op", text: " = " },
+                  { type: "str", text: '"PRODUCTION_READY"' }
+                ]
+              ]
+            },
+            pills: [
+              { label: "Purple Team Replay", value: "PASSED (Alert Fired)", tone: "mint" },
+              { label: "Source Status", value: "Promoted to Prod", tone: "sky" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const tokenClassMap = {
+      kw: "syn-keyword",
+      field: "syn-field",
+      op: "syn-operator",
+      str: "syn-string",
+      num: "syn-number",
+      comment: "syn-comment",
+      alert: "syn-alert",
+      plain: ""
+    };
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function applyThemeVisuals() {
+      const isDark = currentTheme === "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+
+      document.getElementById("theme-icon").innerHTML = isDark ? "&#9728;" : "&#9790;";
+      document.getElementById("theme-label").textContent = isDark ? "Light UI" : "Dark UI";
+
+      const gridPath = document.getElementById("grid-path");
+      if (gridPath) {
+        gridPath.setAttribute("stroke", isDark ? "#1c2b45" : "#dde4ee");
+      }
+
+      const boxFill = isDark ? "#151f34" : "#f8fafc";
+      const pillFill = isDark ? "#1e2c47" : "#e2e8f0";
+      const titleFill = isDark ? "#f1f5f9" : "#0f172a";
+      const subFill = isDark ? "#94a3b8" : "#475569";
+
+      document.querySelectorAll(".node-box").forEach((el) => el.setAttribute("fill", boxFill));
+      document.querySelectorAll(".node-pill").forEach((el) => el.setAttribute("fill", pillFill));
+      document.querySelectorAll(".node-title").forEach((el) => el.setAttribute("fill", titleFill));
+      document.querySelectorAll(".node-sub").forEach((el) => el.setAttribute("fill", subFill));
+
+      renderScenarioTabs();
+      renderStep(currentStepIdx);
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      applyThemeVisuals();
+    }
+
+    function renderScenarioTabs() {
+      const container = document.getElementById("scenario-tabs");
+      const isDark = currentTheme === "dark";
+      container.innerHTML = "";
+
+      scenarios.forEach((sc, idx) => {
+        const active = idx === currentScenarioIdx;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectScenario(idx);
+        btn.className = "text-left p-3 rounded-xl border transition cursor-pointer";
+        if (active) {
+          btn.style.backgroundColor = isDark ? "#192640" : "#eff6ff";
+          btn.style.borderColor = isDark ? "#60a5fa" : "#2563eb";
+        } else {
+          btn.style.backgroundColor = "var(--bg-card)";
+          btn.style.borderColor = "var(--border-subtle)";
+        }
+        btn.innerHTML = `
+          <div class="text-xs font-mono-tech font-bold" style="color: ${active ? (isDark ? "#93c5fd" : "#1d4ed8") : "var(--text-primary)"};">
+            ${sc.tabTitle}
+          </div>
+          <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">${sc.tabSub}</div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectScenario(scIdx) {
+      currentScenarioIdx = scIdx;
+      currentStepIdx = 0;
+      const sc = scenarios[scIdx];
+
+      // Update SVG node labels for the selected scenario
+      const mapping = [
+        ["SRC", "src"],
+        ["COL", "col"],
+        ["SIEM", "siem"],
+        ["BUF", "buf"],
+        ["DET", "det"],
+        ["SOC", "soc"]
+      ];
+      mapping.forEach(([key, prefix]) => {
+        if (sc.nodes[key]) {
+          document.getElementById(`${prefix}-title`).textContent = sc.nodes[key].title;
+          document.getElementById(`${prefix}-pill`).textContent = sc.nodes[key].pill;
+          document.getElementById(`${prefix}-sub`).textContent = sc.nodes[key].sub;
+        }
+      });
+
+      // Update deep-dive summary section
+      document.getElementById("summary-heading").textContent = sc.summaryHeading;
+      document.getElementById("summary-tag").textContent = sc.summaryTag;
+      document.getElementById("summary-p1").textContent = sc.summaryP1;
+      document.getElementById("summary-p2").textContent = sc.summaryP2;
+
+      renderScenarioTabs();
+      renderStep(0);
+    }
+
+    function renderIdeQueryBlock(qb) {
+      const badgeBg = currentTheme === "dark" ? "#0d1424" : "#f8fafc";
+
+      const renderedLines = qb.lines
+        .map((tokens) => {
+          const inner = tokens
+            .map((t) => {
+              const cls = tokenClassMap[t.type] || "";
+              return cls ? `<span class="${cls}">${t.text}</span>` : `<span>${t.text}</span>`;
+            })
+            .join("");
+          return `<div class="pl-4">${inner}</div>`;
+        })
+        .join("");
+
+      return `
+        <div class="ide-query-block" style="background-color: ${badgeBg};">
+          <div class="syn-comment mb-1">${qb.comment}</div>
+          <div>
+            <span class="syn-field font-semibold">${qb.title}</span>
+            <span class="syn-brace"> {</span>
+          </div>
+          ${renderedLines}
+          <div>
+            <span class="syn-brace">}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep(stepIdx) {
+      currentStepIdx = stepIdx;
+      const sc = scenarios[currentScenarioIdx];
+      const step = sc.steps[stepIdx];
+      const isDark = currentTheme === "dark";
+      const idleStroke = isDark ? "#334563" : "#cbd5e1";
+      const badgeBg = isDark ? "#11192b" : "#ffffff";
+
+      document.getElementById("step-counter").textContent = `STEP ${stepIdx + 1} / ${sc.steps.length}`;
+      document.getElementById("step-badge").textContent = step.badge;
+      document.getElementById("stage-tag").textContent = step.stageTag;
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-desc").textContent = step.description;
+
+      ["SRC", "COL", "SIEM", "BUF", "DET", "SOC"].forEach((nodeKey) => {
+        const rect = document.querySelector(`#node-${nodeKey} rect.node-box`);
+        if (rect) {
+          const activeColor = step.activeNodes[nodeKey];
+          rect.setAttribute("stroke", activeColor || idleStroke);
+          rect.setAttribute("stroke-width", activeColor ? "2.3" : "1.6");
+        }
+      });
+
+      ["path-SRC-COL", "path-COL-SIEM", "path-SIEM-DET", "path-DET-SOC", "path-COL-BUF", "path-DET-DROP"].forEach((id) => {
+        const p = document.getElementById(id);
+        if (p) {
+          p.setAttribute("stroke", idleStroke);
+          p.setAttribute("opacity", isDark ? "0.42" : "0.72");
+        }
+      });
+
+      const badgesLayer = document.getElementById("layer-badges");
+      badgesLayer.innerHTML = "";
+
+      Object.entries(step.linkStates).forEach(([key, state]) => {
+        const pathEl = document.getElementById(`path-${key}`);
+        if (pathEl) {
+          pathEl.setAttribute("stroke", state.color);
+          pathEl.setAttribute("opacity", "1");
+        }
+
+        const width = Math.max(88, state.label.length * 6.3 + 14);
+        badgesLayer.appendChild(svgEl("rect", {
+          x: state.x - width / 2,
+          y: state.y - 10,
+          width,
+          height: 20,
+          rx: 5,
+          fill: badgeBg,
+          stroke: state.color,
+          "stroke-width": 1.3
+        }));
+        const txt = svgEl("text", {
+          x: state.x,
+          y: state.y + 3.5,
+          fill: state.color,
+          "font-size": "8.3",
+          "font-weight": "700",
+          "text-anchor": "middle",
+          class: "font-mono-tech"
+        });
+        txt.textContent = state.label;
+        badgesLayer.appendChild(txt);
+      });
+
+      const packetsLayer = document.getElementById("layer-packets");
+      packetsLayer.innerHTML = "";
+
+      step.packets.forEach((pkt) => {
+        const pathEl = document.getElementById(pkt.pathId);
+        if (!pathEl) return;
+        const d = pathEl.getAttribute("d");
+
+        const g = svgEl("g");
+        const halo = svgEl("circle", { r: 10, fill: pkt.color, opacity: 0.3, class: "pkt-halo" });
+        const core = svgEl("circle", { r: 4.8, fill: "#ffffff", stroke: pkt.color, "stroke-width": 2.3 });
+        const label = svgEl("text", {
+          y: -10,
+          fill: isDark ? "#f1f5f9" : "#0f172a",
+          "font-size": "8.3",
+          "font-weight": "700",
+          "text-anchor": "middle",
+          class: "font-mono-tech"
+        });
+        label.textContent = pkt.label;
+
+        [halo, core, label].forEach((shape) => {
+          shape.appendChild(svgEl("animateMotion", {
+            dur: pkt.dur,
+            repeatCount: "indefinite",
+            path: d,
+            keyPoints: pkt.reverse ? "1;0" : "0;1",
+            keyTimes: "0;1",
+            calcMode: "linear"
+          }));
+          g.appendChild(shape);
+        });
+
+        packetsLayer.appendChild(g);
+      });
+
+      document.getElementById("ide-query-container").innerHTML = renderIdeQueryBlock(step.queryBlock);
+
+      const pillsBox = document.getElementById("status-pills");
+      pillsBox.innerHTML = "";
+      const toneMap = {
+        sky: isDark ? "text-sky-300" : "text-sky-700",
+        mint: isDark ? "text-emerald-300" : "text-emerald-700",
+        amber: isDark ? "text-amber-300" : "text-amber-700",
+        rose: isDark ? "text-rose-300" : "text-rose-700",
+        neutral: ""
+      };
+      step.pills.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between px-2.5 py-1.5 rounded-lg border surface-elev";
+        row.innerHTML = `
+          <span style="color: var(--text-muted);">${p.label}</span>
+          <span class="font-semibold ${toneMap[p.tone] || ""}">${p.value}</span>
+        `;
+        pillsBox.appendChild(row);
+      });
+
+      const btnContainer = document.getElementById("step-buttons");
+      btnContainer.innerHTML = "";
+      sc.steps.forEach((s, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = s.buttonLabel;
+        if (i === stepIdx) {
+          btn.className = "px-3.5 py-2 rounded-lg text-xs font-mono-tech font-bold transition cursor-pointer";
+          btn.style.backgroundColor = isDark ? "#60a5fa" : "#2563eb";
+          btn.style.color = "#ffffff";
+        } else {
+          btn.className = "px-3.5 py-2 rounded-lg text-xs font-mono-tech border surface-elev hover:opacity-90 transition cursor-pointer";
+          btn.style.color = "var(--text-secondary)";
+        }
+        btn.onclick = () => renderStep(i);
+        btnContainer.appendChild(btn);
+      });
+    }
+
+    function nextStep() {
+      const total = scenarios[currentScenarioIdx].steps.length;
+      renderStep((currentStepIdx + 1) % total);
+    }
+
+    function prevStep() {
+      const total = scenarios[currentScenarioIdx].steps.length;
+      renderStep((currentStepIdx - 1 + total) % total);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") nextStep();
+      if (e.key === "ArrowLeft") prevStep();
+    });
+
+    // Initialize
+    selectScenario(0);
+    applyThemeVisuals();
+  </script>
+</body>
+</html>

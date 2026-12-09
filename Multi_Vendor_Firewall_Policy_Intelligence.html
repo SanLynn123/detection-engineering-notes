@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An exploratory design for a multi-vendor firewall policy audit and intelligence framework spanning Palo Alto, Cisco ASA, pfSense, OPNsense and IPFire.">
+<title>Multi-Vendor Firewall Policy Intelligence | Technical Portfolio</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--glow:#e7f0f8;--panel:#fff;--soft:#edf3f8;
+  --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+  --green:rgba(57,255,20,.48);--yellow:rgba(255,220,0,.52);
+  --pink:rgba(255,105,180,.42);--blue:rgba(90,170,255,.30);
+  --shadow:0 12px 34px rgba(30,55,80,.08);
+}
+[data-theme="dark"]{
+  color-scheme:dark;--bg:#10151d;--glow:#1b2a3b;--panel:#171f2b;--soft:#1d2937;
+  --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+  --green:rgba(57,255,20,.30);--yellow:rgba(255,220,0,.28);
+  --pink:rgba(255,105,180,.27);--blue:rgba(90,170,255,.25);
+  --shadow:0 12px 34px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%);color:var(--text);
+font:15.5px/1.29 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em;transition:background-color .2s,color .2s}
+.page{width:min(900px,calc(100% - 36px));margin:0 auto;padding:28px 0 54px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:18px}
+.theme-toggle{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);padding:8px 14px;font:inherit;font-size:.88rem;font-weight:650;cursor:pointer;box-shadow:var(--shadow)}
+.theme-toggle:hover{border-color:var(--accent)}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.15em;font-size:.74rem;font-weight:750}
+h1{font-size:clamp(2rem,5.5vw,3.25rem);line-height:1.06;margin:12px 0;letter-spacing:-.045em;font-weight:780}
+.subtitle{color:var(--muted);font-size:1.05rem;max-width:760px;margin:0 0 20px;line-height:1.36}
+.meta{color:var(--muted);font-size:.84rem;border-block:1px solid var(--line);padding:9px 0;margin-bottom:26px}
+h2{font-size:1.48rem;margin:1.35em 0 .38em;line-height:1.16;letter-spacing:-.025em}
+h3{font-size:1.08rem;margin:.95em 0 .3em;line-height:1.22}
+p{margin:.36em 0;line-height:1.32}
+ul,ol{padding-left:1.35rem;margin:.32em 0 .5em}
+li{padding:.04rem 0;line-height:1.3}
+strong{font-weight:750}
+.highlight{padding:0 .18em .06em;border-radius:.22em;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+.callout{background:var(--panel);border:1px solid var(--line);border-left:4px solid #39c916;padding:14px 18px;border-radius:9px;margin:17px 0;box-shadow:var(--shadow)}
+.content-card{background:var(--panel);border:1px solid var(--line);padding:17px 19px;border-radius:11px;margin:17px 0;box-shadow:var(--shadow)}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:18px 0;box-shadow:var(--shadow);overflow:hidden}
+.diagram svg{display:block;width:100%;height:auto}
+.diagram figcaption{font-size:.83rem;color:var(--muted);margin:9px 3px 0}
+table{width:100%;border-collapse:collapse;margin:15px 0;font-size:.91rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--accent);background:var(--soft)}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.tags{margin-top:13px}
+.tag{display:inline-block;padding:4px 10px;margin:4px 5px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--soft);font-size:.78rem}
+.footer{border-top:1px solid var(--line);margin-top:38px;padding-top:16px;color:var(--muted);font-size:.87rem}
+.note{font-size:.88rem;color:var(--muted)}
+@media(max-width:600px){body{font-size:15px}.page{padding-top:22px}th,td{padding:7px;font-size:.84rem}.content-card{padding:14px}}
+@media print{
+ :root,[data-theme="dark"]{--bg:#fff;--glow:#fff;--panel:#fff;--soft:#f7f9fb;--text:#111;--muted:#444;--line:#ddd;--accent:#075d70}
+ body{background:#fff;color:#111}.topbar{display:none}.highlight{-webkit-print-color-adjust:exact;print-color-adjust:exact}.callout,.content-card,.diagram{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="topbar"><button class="theme-toggle" id="themeToggle" type="button">🌙 Dark theme</button></div>
+<header>
+  <div class="eyebrow">Network Security Engineering · Exploratory Project Concept</div>
+  <h1>Multi-Vendor Firewall Policy Intelligence</h1>
+  <p class="subtitle">A vendor-independent approach to collecting, normalising and reviewing firewall policies across commercial and open-source platforms — turning a single automation exercise into a broader network-security engineering project.</p>
+  <div class="meta">4 December 2026 &nbsp;·&nbsp; Firewall Automation / AI-Assisted Security Analysis &nbsp;·&nbsp; 7–9 min read</div>
+</header>
+
+<article>
+<h2>1. From a Palo Alto audit workflow to a broader idea</h2>
+<p>The initial idea began as a focused laboratory exercise: use n8n to connect to a Palo Alto Networks VM-Series firewall, retrieve its security rules and related objects, examine available usage information, and produce an audit report. An AI model could then help explain potentially risky or poorly maintained policies. The first objective remains deliberately practical: retrieve real configuration data and turn it into a useful, evidence-backed report.</p>
+<p>The discussion then raised a more interesting question: <span class="highlight hl-green">could the same audit approach be adapted to Cisco ASA, pfSense, OPNsense and IPFire?</span> That changes the project from a single-vendor workflow into a framework for understanding how different firewall platforms express and enforce security policy.</p>
+<div class="callout"><strong>Central proposition</strong><p><span class="highlight hl-green">Build one common policy-analysis engine, supported by separate vendor-specific collection and parsing adapters.</span> The goal is not to pretend every firewall works identically; it is to compare their policies while preserving the differences that matter.</p></div>
+
+<h2>2. Why a multi-vendor approach is worthwhile</h2>
+<p>Firewall products share broad security objectives, but their policy models and administration methods differ. A Palo Alto security rule can include zones, applications, users and profiles. Cisco ASA commonly expresses access control through ACL entries, object groups, interfaces and NAT configuration. pfSense and OPNsense use interface- and direction-oriented rules, aliases and stateful filtering. IPFire organises its filtering around network zones and its underlying Linux firewall implementation.</p>
+<p>Working across these platforms would provide a more rounded understanding of <strong>policy semantics, packet filtering, NAT, object management, stateful inspection, configuration retrieval and operational visibility</strong> — rather than simply learning where to click in several management consoles.</p>
+
+<h2>3. Proposed platforms and integration approaches</h2>
+<table>
+<thead><tr><th>Platform</th><th>Likely collection approach</th><th>Learning focus</th></tr></thead>
+<tbody>
+<tr><td><strong>Palo Alto VM-Series</strong></td><td>PAN-OS XML API / REST API, depending on the resource and PAN-OS version.</td><td>Zones, application-aware rules, address/service objects, NAT and rule usage information.</td></tr>
+<tr><td><strong>Cisco ASA / ASAv</strong></td><td>Supported HTTP/CLI automation methods; exact API availability depends on ASA software release and platform.</td><td>ACLs, access-groups, network/service objects, object groups, interfaces and NAT.</td></tr>
+<tr><td><strong>pfSense</strong></td><td>Configuration XML and, where installed and supported, a community REST API package.</td><td>Interface rules, aliases, NAT, states and package-managed functionality.</td></tr>
+<tr><td><strong>OPNsense</strong></td><td>Native API endpoints, subject to API permissions and endpoint support.</td><td>Firewall rules, aliases, NAT, interface/floating rules and API-driven administration.</td></tr>
+<tr><td><strong>IPFire</strong></td><td>Controlled SSH-based collection, configuration inspection and parsing; confirm available interfaces for the installed release.</td><td>Network zones, firewall groups, NAT and Linux packet-filtering concepts.</td></tr>
+</tbody>
+</table>
+<p class="note"><strong>Implementation caveat:</strong> These are candidate integration paths, not a claim that every platform exposes the same API capabilities. API availability, authentication, supported operations and configuration formats must be verified against the exact product release used in the lab.</p>
+
+<h2>4. Proposed architecture: vendor adapters and a common analysis layer</h2>
+<p>The architecture separates the vendor-specific work from the reusable analysis. Each adapter retrieves configuration using the safest supported method, parses it, and maps common policy attributes into a shared data model. The analysis engine can then run common checks while retaining the original vendor fields for context.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 820 510" role="img" aria-label="Architecture diagram showing five firewall platforms feeding vendor-specific adapters, a normalisation layer, policy analysis, AI-assisted review and an HTML audit report">
+<defs>
+ <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="currentColor" stroke-width="1.2"/></marker>
+ <style>
+ .box{fill:var(--soft);stroke:var(--line);stroke-width:1.4}
+ .main{fill:var(--panel);stroke:var(--accent);stroke-width:1.6}
+ .t{fill:var(--text);font:600 14px 'Segoe UI',Arial,sans-serif}
+ .s{fill:var(--muted);font:12px 'Segoe UI',Arial,sans-serif}
+ .a{stroke:var(--accent);stroke-width:1.6;fill:none;marker-end:url(#arrow)}
+ </style>
+</defs>
+<rect class="box" x="10" y="12" width="150" height="54" rx="8"/><text class="t" x="85" y="35" text-anchor="middle">Palo Alto</text><text class="s" x="85" y="52" text-anchor="middle">PAN-OS API</text>
+<rect class="box" x="172" y="12" width="150" height="54" rx="8"/><text class="t" x="247" y="35" text-anchor="middle">Cisco ASA</text><text class="s" x="247" y="52" text-anchor="middle">HTTP / CLI</text>
+<rect class="box" x="334" y="12" width="150" height="54" rx="8"/><text class="t" x="409" y="35" text-anchor="middle">pfSense</text><text class="s" x="409" y="52" text-anchor="middle">XML / API package</text>
+<rect class="box" x="496" y="12" width="150" height="54" rx="8"/><text class="t" x="571" y="35" text-anchor="middle">OPNsense</text><text class="s" x="571" y="52" text-anchor="middle">Native API</text>
+<rect class="box" x="658" y="12" width="150" height="54" rx="8"/><text class="t" x="733" y="35" text-anchor="middle">IPFire</text><text class="s" x="733" y="52" text-anchor="middle">SSH / config parser</text>
+<path class="a" d="M85 66 V100 H410 V120 M247 66 V100 M409 66 V120 M571 66 V100 M733 66 V100 H410"/>
+<rect class="main" x="125" y="122" width="570" height="66" rx="9"/><text class="t" x="410" y="148" text-anchor="middle">Vendor connector and parser layer</text><text class="s" x="410" y="168" text-anchor="middle">Authentication · retrieval · parsing · provenance · error handling</text>
+<path class="a" d="M410 188 V220"/>
+<rect class="main" x="125" y="222" width="570" height="64" rx="9"/><text class="t" x="410" y="248" text-anchor="middle">Common policy data model</text><text class="s" x="410" y="267" text-anchor="middle">Sources · destinations · services · action · direction · interfaces · vendor metadata</text>
+<path class="a" d="M410 286 V318"/>
+<rect class="main" x="125" y="320" width="570" height="62" rx="9"/><text class="t" x="410" y="346" text-anchor="middle">Deterministic policy analysis</text><text class="s" x="410" y="365" text-anchor="middle">Exposure · broad rules · redundancy · shadowing candidates · NAT review</text>
+<path class="a" d="M410 382 V412"/>
+<rect class="box" x="125" y="414" width="270" height="58" rx="9"/><text class="t" x="260" y="438" text-anchor="middle">AI-assisted explanation</text><text class="s" x="260" y="456" text-anchor="middle">Evidence-grounded, advisory only</text>
+<rect class="box" x="425" y="414" width="270" height="58" rx="9"/><text class="t" x="560" y="438" text-anchor="middle">HTML audit report</text><text class="s" x="560" y="456" text-anchor="middle">Findings · evidence · caveats · recommendations</text>
+<path class="a" d="M395 443 H425"/>
+<text class="s" x="410" y="496" text-anchor="middle">n8n can orchestrate collection and reporting; parsers and analysis may be implemented as separate code modules.</text>
+</svg>
+<figcaption>Conceptual architecture. n8n is the orchestration layer; vendor-specific adapters and deterministic analysis keep platform differences explicit.</figcaption>
+</figure>
+
+<h3>4.1 The most important engineering decision: normalisation</h3>
+<p>Consider a basic HTTPS access policy. Each firewall describes it differently, but a shared model could capture its common meaning:</p>
+<div class="content-card">
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font: .88rem/1.38 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text)">{
+  "platform": "generic",
+  "rule_name": "Allow_HTTPS_to_Web",
+  "source": "any",
+  "destination": "192.0.2.10",
+  "protocol": "tcp",
+  "destination_port": 443,
+  "action": "allow",
+  "enabled": true,
+  "direction": "inbound",
+  "vendor_attributes": {
+    "original_rule_id": "vendor-specific-reference"
+  }
+}</pre>
+</div>
+<p><span class="highlight hl-blue">Normalisation does not mean flattening every firewall into a simplistic source-IP/destination-port rule.</span> The model must preserve richer attributes such as Palo Alto application identity, zones, user matching, security profiles, interface direction, schedule, logging options and vendor-specific rule metadata.</p>
+<p>Each finding should retain the source platform, original rule identifier, collection timestamp and supporting configuration evidence. That makes the report traceable and reduces the risk of an AI system inventing context.</p>
+
+<h2>5. What should the audit engine examine?</h2>
+<p>The first version should focus on checks that can be explained and reproduced. Potential checks include:</p>
+<ul>
+<li><strong>Overly broad access:</strong> any-to-any policies, broad networks and unnecessarily permissive services.</li>
+<li><strong>Unused or inactive rules:</strong> only where reliable hit counters, logs or equivalent evidence are available.</li>
+<li><strong>Redundant and shadowed policies:</strong> identify candidates using rule order and matching semantics, then validate against the platform's actual behaviour.</li>
+<li><strong>Object and alias hygiene:</strong> unused objects, duplicate definitions, oversized groups and unclear naming.</li>
+<li><strong>NAT review:</strong> unexpected exposure, broad translation rules and mismatches between NAT and filtering policy.</li>
+<li><strong>Logging and visibility:</strong> rules that lack useful logging or produce insufficient evidence for later review.</li>
+</ul>
+<div class="callout"><strong>Important distinction</strong><p>A zero hit count is not automatically proof that a rule is safe to remove. Counter reset periods, logging gaps, policy deployment history and seasonal business traffic all affect interpretation. The framework should report evidence and confidence, not issue deletion instructions.</p></div>
+
+<h2>6. Deterministic analysis first, AI second</h2>
+<p>AI should not be the authority that decides whether a firewall rule is safe. The initial checks should be implemented as deterministic logic with transparent criteria. The AI layer can then summarise findings, explain why a rule may be risky, identify questions for an administrator and produce a readable executive summary.</p>
+<p><span class="highlight hl-pink">A useful design principle is: let code establish what the configuration says; let AI help explain what the evidence may mean.</span> Every AI-generated observation should link back to the original rule and the exact evidence supplied to the model.</p>
+
+<h2>7. A phased laboratory roadmap</h2>
+<table>
+<thead><tr><th>Phase</th><th>Platform / milestone</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Palo Alto VM-Series</td><td>Prove API connectivity, rule retrieval, object resolution and an initial HTML audit.</td></tr>
+<tr><td>2</td><td>pfSense</td><td>Introduce configuration XML/API-package collection and compare interface-oriented policies.</td></tr>
+<tr><td>3</td><td>OPNsense</td><td>Implement native API collection and compare its rule and alias model with pfSense.</td></tr>
+<tr><td>4</td><td>Cisco ASA / ASAv</td><td>Parse ACLs, object groups, access-groups and NAT; understand ordered ACL semantics.</td></tr>
+<tr><td>5</td><td>IPFire</td><td>Explore SSH-based collection, configuration parsing and zone-oriented filtering.</td></tr>
+<tr><td>6</td><td>Cross-vendor comparison</td><td>Test equivalent scenarios and document where policy behaviour is similar or cannot be directly equated.</td></tr>
+</tbody>
+</table>
+<p>For repeatable comparisons, build the same small set of test cases on each platform: allow a defined HTTPS service, deny a source network, introduce a broad rule, create an overlap, configure a port forward and disable a rule. Record both the configuration and observed behaviour. This is more meaningful than comparing rule syntax alone.</p>
+
+<h2>8. Research and portfolio opportunities</h2>
+<p>Once multiple adapters work, the project can grow beyond a configuration report into a practical study of cross-vendor policy consistency. Possible extensions include:</p>
+<ul>
+<li><strong>Cross-vendor policy equivalence:</strong> assess whether different rule sets enforce a comparable security intent.</li>
+<li><strong>Policy risk scoring:</strong> create transparent, explainable scoring based on exposure, scope, service and evidence quality.</li>
+<li><strong>Compliance mapping:</strong> map selected policy observations to chosen security controls, while avoiding claims that a configuration check alone proves compliance.</li>
+<li><strong>Change comparison:</strong> compare snapshots and identify policy drift or unexpected changes.</li>
+<li><strong>Human-reviewed remediation plans:</strong> propose changes for administrator review without directly applying them.</li>
+</ul>
+<p><span class="highlight hl-pink">A particularly interesting research question is whether a common policy representation can support meaningful cross-vendor risk analysis without losing the vendor-specific semantics that determine actual enforcement.</span></p>
+
+<h2>9. Scope, safety and limitations</h2>
+<p>The first release should be strictly <strong>read-only</strong>. Use dedicated accounts with minimum required permissions, protect API credentials, validate TLS certificates, keep secrets out of workflow exports and logs, and record collection provenance. Any future remediation capability should be a separate, explicitly approved workflow with change control and rollback planning.</p>
+<p>Not every platform will provide the same telemetry. Some may expose rule counters; others may require log analysis or may not provide equivalent evidence at all. The framework must distinguish <em>not observed</em> from <em>not supported</em> and from <em>zero activity</em>. Likewise, rule shadowing and equivalence analysis must account for ordering, state, NAT, routing, zones, schedules and platform-specific processing behaviour.</p>
+
+<h2>10. Conclusion</h2>
+<p>The original Palo Alto exercise is still the right starting point. It provides a manageable first implementation and a concrete way to learn API-driven firewall administration. The broader opportunity is to build on that foundation incrementally, adding other platforms only after the collection and analysis pipeline is proven.</p>
+<p><span class="highlight hl-green">The ambition is not to create one universal firewall configuration language. It is to create a disciplined way to compare, explain and audit security policies across different firewall technologies.</span> That makes the project both a hands-on learning environment and a credible portfolio demonstration of network security engineering, automation and AI-assisted analysis.</p>
+</article>
+
+<footer class="footer">
+<strong>Technical Portfolio · Exploratory Project Concept</strong>
+<p>This article documents an initial idea and design discussion. It is not a claim that the framework has been implemented or tested. Product integration details should be validated against the exact software versions selected for the laboratory.</p>
+<div class="tags">
+<span class="tag">Firewall Engineering</span><span class="tag">Palo Alto</span><span class="tag">Cisco ASA</span><span class="tag">pfSense</span><span class="tag">OPNsense</span><span class="tag">IPFire</span><span class="tag">n8n</span><span class="tag">AI-Assisted Security</span><span class="tag">Policy Analysis</span>
+</div>
+</footer>
+</main>
+<script>
+(() => {
+ const root=document.documentElement,button=document.getElementById("themeToggle"),key="technical-portfolio-theme";
+ let saved=null;try{saved=localStorage.getItem(key)}catch(e){}
+ const prefersDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+ function setTheme(theme){root.setAttribute("data-theme",theme);const dark=theme==="dark";button.textContent=dark?"☀️ Light theme":"🌙 Dark theme";button.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");button.setAttribute("aria-pressed",String(dark));try{localStorage.setItem(key,theme)}catch(e){}}
+ setTheme(saved||(prefersDark?"dark":"light"));
+ button.addEventListener("click",()=>setTheme(root.getAttribute("data-theme")==="dark"?"light":"dark"));
+})();
+</script>
+</body>
+</html>

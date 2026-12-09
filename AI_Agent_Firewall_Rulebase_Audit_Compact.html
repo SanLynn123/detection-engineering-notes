@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A practical n8n workflow guide for AI-assisted Palo Alto firewall rulebase auditing.">
+<title>AI Agent for Firewall Rulebase Audit | San Lynn AUNG</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--glow:#e7f0f8;--panel:#fff;--soft:#edf3f8;
+  --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+  --green:rgba(57,255,20,.48);--yellow:rgba(255,220,0,.52);
+  --pink:rgba(255,105,180,.42);--blue:rgba(90,170,255,.30);
+  --shadow:0 12px 34px rgba(30,55,80,.08);
+  --code-bg:#172333;--code-text:#e6edf5;--code-border:#263b50;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10151d;--glow:#1b2a3b;--panel:#171f2b;--soft:#1d2937;
+  --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+  --green:rgba(57,255,20,.30);--yellow:rgba(255,220,0,.28);
+  --pink:rgba(255,105,180,.27);--blue:rgba(90,170,255,.25);
+  --shadow:0 12px 34px rgba(0,0,0,.18);
+  --code-bg:#0b111b;--code-text:#e6edf5;--code-border:#26384d;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%);
+  color:var(--text);
+  font:15.5px/1.29 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.012em;transition:background-color .2s,color .2s;
+}
+.page{width:min(960px,calc(100% - 36px));margin:0 auto;padding:30px 0 58px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:17px}
+.theme-toggle{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);padding:8px 14px;font:inherit;font-size:.86rem;font-weight:650;cursor:pointer;box-shadow:var(--shadow)}
+.theme-toggle:hover{border-color:var(--accent)}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.15em;font-size:.72rem;font-weight:750}
+h1{font-size:clamp(2.05rem,5.5vw,3.15rem);line-height:1.04;margin:9px 0 11px;letter-spacing:-.045em;font-weight:780}
+.subtitle{color:var(--muted);font-size:1.02rem;max-width:790px;margin:0 0 17px;line-height:1.3}
+.meta{color:var(--muted);font-size:.82rem;border-block:1px solid var(--line);padding:8px 0;margin-bottom:23px}
+h2{font-size:1.42rem;margin:1.15em 0 .32em;line-height:1.12;letter-spacing:-.025em}
+h3{font-size:1.03rem;margin:.85em 0 .28em;color:var(--text);line-height:1.18}
+p{margin:.28em 0;line-height:1.29}
+ul,ol{padding-left:1.35rem;margin:.24em 0 .42em}
+li{padding:.025rem 0;line-height:1.27;margin:.08em 0}
+strong{color:var(--text);font-weight:750}
+.highlight{padding:0 .18em .04em;border-radius:.22em;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+.callout{background:var(--panel);border:1px solid var(--line);border-left:4px solid #39c916;padding:11px 15px;border-radius:8px;margin:13px 0;box-shadow:var(--shadow)}
+.content-card{background:var(--panel);border:1px solid var(--line);padding:15px 18px;border-radius:10px;margin:14px 0;box-shadow:var(--shadow)}
+.step{display:grid;grid-template-columns:34px 1fr;gap:11px;align-items:start;margin:0 0 4px}
+.step-number{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--soft);color:var(--accent);font-weight:800;font-size:.9rem}
+.step-title{margin:1px 0 3px}
+.learning{color:var(--accent);font-size:.79rem;font-weight:700;letter-spacing:.01em}
+.check{border-left:3px solid var(--accent);background:var(--soft);padding:8px 11px;margin:10px 0 0;border-radius:0 7px 7px 0;font-size:.93rem}
+code{font-family:"Cascadia Code","SFMono-Regular",Consolas,monospace;font-size:.88em}
+.inline-code{background:var(--soft);border:1px solid var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code-bg);color:var(--code-text);border:1px solid var(--code-border);border-radius:9px;padding:13px 15px;margin:9px 0 12px;overflow-x:auto;line-height:1.36;font-size:.83rem;tab-size:2}
+pre code{font-size:inherit;white-space:pre}
+.tok-key{color:#c792ea}.tok-string{color:#c3e88d}.tok-prop{color:#82aaff}.tok-fn{color:#ffcb6b}.tok-op{color:#89ddff}.tok-comment{color:#8795a8;font-style:italic}.tok-num{color:#f78c6c}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+.toc a{font-size:.78rem;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:5px 9px;border-radius:99px}
+.toc a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none}
+.footer{border-top:1px solid var(--line);margin-top:34px;padding-top:14px;color:var(--muted);font-size:.84rem}
+.tag{display:inline-block;padding:3px 9px;margin:4px 4px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--soft);font-size:.76rem}
+@media(max-width:600px){
+ body{font-size:15px}.page{padding-top:20px}.content-card{padding:13px}
+ pre{font-size:.77rem;padding:11px}
+}
+@media print{
+ :root,[data-theme="dark"]{--bg:#fff;--glow:#fff;--panel:#fff;--soft:#f7f9fb;--text:#111;--muted:#444;--line:#ddd;--accent:#075d70}
+ body{background:#fff;color:#111}.topbar{display:none}.page{width:100%;padding:0}
+ .highlight{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .callout,.content-card{box-shadow:none;break-inside:avoid}
+ pre{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">🌙 Dark theme</button>
+  </div>
+
+  <header>
+    <div class="eyebrow">Cybersecurity Automation · Technical Lab</div>
+    <h1>AI Agent for Firewall Rulebase Audit</h1>
+    <p class="subtitle">A step-by-step guide to building an automated firewall rule review workflow in n8n, combining Palo Alto firewall APIs, Python-based usage statistics and AI-assisted security analysis.</p>
+    <div class="meta">San Lynn AUNG &nbsp;·&nbsp; Estimated time: 2–3 hours &nbsp;·&nbsp; Instructor: Dr Patrick the Matrix&nbsp;·&nbsp; 09 December 2026</div>
+  </header>
+
+  <nav class="toc" aria-label="Article navigation">
+    <a href="#objective">Objective</a><a href="#prerequisites">Prerequisites</a>
+    <a href="#step1">01 Fetch rules</a><a href="#step2">02 Parse rules</a>
+    <a href="#step3">03 Usage data</a><a href="#step4">04 Merge data</a>
+    <a href="#step5">05 Address objects</a><a href="#step6">06 Format data</a>
+    <a href="#step7">07 AI audit</a><a href="#step8">08 HTML report</a>
+  </nav>
+
+  <article>
+    <h2 id="objective">Objective</h2>
+    <p>This guide builds the complete <span class="highlight hl-green">Firewall Rule Review Automation</span> workflow in n8n. You will configure each stage, from retrieving firewall configuration and usage data to using an AI agent to generate a consolidated security report.</p>
+    <div class="callout"><strong>Expected outcome</strong><p>A repeatable workflow that collects security rules, enriches them with hit-count and address-object data, performs AI-assisted review, and produces a formatted HTML report.</p></div>
+
+    <h2 id="prerequisites">Prerequisites</h2>
+    <p>Before starting, ensure you have:</p>
+    <ul>
+      <li>An active n8n instance.</li>
+      <li>Network access and API credentials for a Palo Alto firewall.</li>
+      <li>An API key for an AI service (e.g., OpenRouter).</li>
+      <li>The <code class="inline-code">hitcount_pa.py</code> Python script, accessible to n8n.</li>
+      <li>Basic familiarity with the n8n interface.</li>
+    </ul>
+    <div class="callout"><strong>Security note</strong><p>Use a dedicated, least-privilege firewall API account. Store credentials in n8n credentials rather than embedding secrets in node parameters or scripts. Restrict access to workflow executions and generated reports.</p></div>
+
+    <h2 id="step1">1. Fetching Firewall Security Rules</h2>
+    <div class="step"><div class="step-number">01</div><div><p class="step-title"><strong>Configure the initial API request</strong></p><div class="learning">Learning points · Manual workflow triggers · HTTP requests · Authentication</div></div></div>
+    <p>Start a new n8n workflow. The default Manual Trigger (named <em>When clicking ‘Execute workflow’</em>) is suitable for this project.</p>
+    <ol>
+      <li>Add an <strong>HTTP Request</strong> node, connect it to the trigger and name it <strong>Fetch Security Rules</strong>.</li>
+      <li>Configure authentication as <strong>Basic Auth</strong>. Create new credentials using your Palo Alto username and password.</li>
+      <li>Set the URL to:</li>
+    </ol>
+<pre><code>https://&lt;your-firewall-ip&gt;/restapi/v10.1/Policies/SecurityRules?location=vsys&amp;vsys=vsys1</code></pre>
+    <ol start="4">
+      <li>Replace <code class="inline-code">&lt;your-firewall-ip&gt;</code> with your device's address.</li>
+      <li>Under Options, enable <strong>Allow Self-Signed Certificate</strong> if your firewall uses one. Prefer a trusted certificate in production.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> Execute the node. A successful run should return JSON containing the firewall's security rules in the output panel.</div>
+
+    <h2 id="step2">2. Parsing Security Rule Data</h2>
+    <div class="step"><div class="step-number">02</div><div><p class="step-title"><strong>Extract and simplify rule fields</strong></p><div class="learning">Learning points · Code node · JavaScript data manipulation</div></div></div>
+    <p>Add a <strong>Code</strong> node, connect it to <strong>Fetch Security Rules</strong>, and name it <strong>Parse Security Rules</strong>. Set Mode to <strong>Run Once for All Items</strong>.</p>
+    <p>Use the following JavaScript to extract the name, zones, addresses, application, service and action for each rule:</p>
+<pre><code><span class="tok-key">const</span> rules <span class="tok-op">=</span> items[<span class="tok-num">0</span>].json.result.entry;
+<span class="tok-key">return</span> rules.map(rule <span class="tok-op">=&gt;</span> ({
+  json: {
+    <span class="tok-prop">ruleName</span>: rule[<span class="tok-string">'@name'</span>],
+    <span class="tok-prop">sourceZone</span>: rule.from?.member <span class="tok-op">||</span> <span class="tok-string">'any'</span>,
+    <span class="tok-prop">destinationZone</span>: rule.to?.member <span class="tok-op">||</span> <span class="tok-string">'any'</span>,
+    <span class="tok-prop">sourceAddress</span>: rule.source?.member <span class="tok-op">||</span> <span class="tok-string">'any'</span>,
+    <span class="tok-prop">destinationAddress</span>: rule.destination?.member <span class="tok-op">||</span> <span class="tok-string">'any'</span>,
+    <span class="tok-prop">application</span>: rule.application?.member <span class="tok-op">||</span> <span class="tok-string">'any'</span>,
+    <span class="tok-prop">service</span>: rule.service?.member <span class="tok-op">||</span> <span class="tok-string">'application-default'</span>,
+    <span class="tok-prop">action</span>: rule.action <span class="tok-op">||</span> <span class="tok-string">'allow'</span>
+  }
+}));</code></pre>
+    <div class="check"><strong>How to check:</strong> Execute the node. The output should be a list of simplified JSON objects, each representing one firewall rule with the fields above.</div>
+
+    <h2 id="step3">3. Getting Rule Usage Statistics</h2>
+    <div class="step"><div class="step-number">03</div><div><p class="step-title"><strong>Run the external hit-count script</strong></p><div class="learning">Learning points · Executing shell commands · Structured data extraction</div></div></div>
+    <p>Use an external Python script to fetch hit-count information for firewall rules and extract the relevant usage data.</p>
+    <ol>
+      <li>Add an <strong>Execute Command</strong> node, connect it to the Manual Trigger and name it <strong>Execute Hit Count Script</strong>.</li>
+      <li>In the Command field, enter the following. Ensure the script is located at that path and is accessible to the n8n execution environment:</li>
+    </ol>
+<pre><code>python3 /path/to/your/hitcount_pa.py</code></pre>
+    <ol start="3">
+      <li>Add an <strong>Information Extractor</strong> node, connect it to <strong>Execute Hit Count Script</strong> and name it <strong>Extract Usage Data</strong>.</li>
+      <li>Define a schema to extract <code class="inline-code">ruleName</code>, <code class="inline-code">hit_count</code> and <code class="inline-code">last_hit</code> from the script's output.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> Run the Execute Command node. It should complete successfully, and the Information Extractor should output structured JSON objects containing usage data for each rule.</div>
+    <div class="callout"><strong>Implementation note</strong><p>Have the Python script emit predictable machine-readable output (preferably JSON). Confirm how stdout is passed to the Information Extractor and handle script errors or empty results explicitly.</p></div>
+
+    <h2 id="step4">4. Merging and Processing Rule Data</h2>
+    <div class="step"><div class="step-number">04</div><div><p class="step-title"><strong>Combine configuration and usage information</strong></p><div class="learning">Learning points · Merging data streams · Data enrichment</div></div></div>
+    <ol>
+      <li>Add a <strong>Merge</strong> node. Connect <strong>Parse Security Rules</strong> to Input 1 and <strong>Extract Usage Data</strong> to Input 2. Name it <strong>Merge Rules with Usage</strong>.</li>
+      <li>Configure the Merge node to match records by the common <code class="inline-code">ruleName</code> field rather than item position, unless both inputs are guaranteed to have identical ordering.</li>
+      <li>Add a <strong>Code</strong> node after the merge and name it <strong>Process Rules and Usage</strong>.</li>
+      <li>Enrich each rule with <code class="inline-code">hit_count</code>, <code class="inline-code">last_hit</code>, <code class="inline-code">rule_active</code> and <code class="inline-code">never_used</code>.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> The output should show each rule's original details together with its usage statistics and status flags.</div>
+
+    <h2 id="step5">5. Fetching and Merging Address Objects</h2>
+    <div class="step"><div class="step-number">05</div><div><p class="step-title"><strong>Retrieve address objects and correlate them with rules</strong></p><div class="learning">Learning points · Multiple API calls · Data correlation</div></div></div>
+    <ol>
+      <li>Add an <strong>HTTP Request</strong> node named <strong>Fetch Address Objects</strong>. Configure it similarly to the first request, using this URL:</li>
+    </ol>
+<pre><code>https://&lt;your-firewall-ip&gt;/restapi/v10.1/Objects/Addresses?location=vsys&amp;vsys=vsys1</code></pre>
+    <ol start="2">
+      <li>Add a <strong>Code</strong> node named <strong>Parse Address Objects</strong>. Extract <code class="inline-code">addressName</code>, <code class="inline-code">ipAddress</code>, <code class="inline-code">type</code> and <code class="inline-code">description</code>.</li>
+      <li>Add a <strong>Merge</strong> node named <strong>Merge with Addresses</strong> to combine the output of Process Rules and Usage with the parsed address objects.</li>
+      <li>Configure the merge or lookup logic to retain all firewall rules and associate address objects by their object names.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> The output should contain the enriched rule data, with associated address-object information where applicable.</div>
+
+    <h2 id="step6">6. Finalizing Data for AI Analysis</h2>
+    <div class="step"><div class="step-number">06</div><div><p class="step-title"><strong>Resolve address names and normalize the dataset</strong></p><div class="learning">Learning points · Data normalization · Final data preparation</div></div></div>
+    <ol>
+      <li>Add a <strong>Code</strong> node named <strong>Final Merge &amp; Format</strong>.</li>
+      <li>Iterate through the merged rules and address-object data. Replace address-object names in <code class="inline-code">sourceAddress</code> and <code class="inline-code">destinationAddress</code> with their corresponding IP addresses or network values.</li>
+      <li>Add <code class="inline-code">source_ip</code>, <code class="inline-code">destination_ip</code>, <code class="inline-code">source_resolved</code> and <code class="inline-code">destination_resolved</code> fields.</li>
+      <li>Preserve unresolved object names and explicitly mark them as unresolved rather than silently treating them as valid IP addresses.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> The output should be a clean, consistent list of rules with address objects resolved where possible, ready for analysis.</div>
+
+    <h2 id="step7">7. Analyzing Rules with an AI Agent</h2>
+    <div class="step"><div class="step-number">07</div><div><p class="step-title"><strong>Use an LLM to assess security posture</strong></p><div class="learning">Learning points · LLM integration · Prompt engineering · Security analysis</div></div></div>
+    <ol>
+      <li>Add an <strong>AI Agent</strong> node and connect it to <strong>Final Merge &amp; Format</strong>.</li>
+      <li>Connect your preferred LLM (e.g., OpenRouter Chat Model) and memory component (e.g., Simple Memory), if required by your design.</li>
+      <li>Configure a detailed prompt asking the agent to review each rule for:
+        <ul>
+          <li>Overly permissive source, destination, application or service settings.</li>
+          <li>Unused or potentially obsolete rules, based on hit counts and last-hit timestamps.</li>
+          <li>Potentially risky rule ordering, shadowing, duplication or broad network exposure, where sufficient context exists.</li>
+          <li>Configuration inconsistencies and address objects that could not be resolved.</li>
+          <li>Practical recommendations, with a rationale and suggested priority.</li>
+        </ul>
+      </li>
+      <li>Ask the agent to structure its output into <strong>Summary</strong>, <strong>Risky Rules</strong>, <strong>Unused Rules</strong>, <strong>Misconfigurations</strong> and <strong>Recommendations</strong>.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> The AI Agent should return a structured text or Markdown analysis for the firewall rule data it receives.</div>
+    <div class="callout"><strong>AI analysis safeguard</strong><p>Instruct the model not to invent missing details, to distinguish evidence from inference, and to cite the exact rule name and supporting fields for every finding. Treat its output as advisory: do not allow the agent to modify firewall policy automatically.</p></div>
+
+    <h2 id="step8">8. Generating the Final HTML Report</h2>
+    <div class="step"><div class="step-number">08</div><div><p class="step-title"><strong>Consolidate AI findings into a report</strong></p><div class="learning">Learning points · Consolidating outputs · HTML rendering</div></div></div>
+    <ol>
+      <li>Add a <strong>Code</strong> node named <strong>Combine AI Output</strong>.</li>
+      <li>Loop through the individual AI Agent outputs and combine them into a single HTML string with appropriate headings, tables or finding cards, and consistent styling.</li>
+      <li>Escape or sanitize model-generated content before inserting it into HTML. Do not trust LLM output as safe markup.</li>
+      <li>Add an <strong>HTML</strong> node, connect it to Combine AI Output and name it <strong>HTML</strong>.</li>
+      <li>Configure the final node according to the output expected by your n8n version and workflow—for example, render the HTML or pass it to a file, email or storage step.</li>
+    </ol>
+    <div class="check"><strong>How to check:</strong> Execute the final stage and verify that the report contains a complete, well-structured audit of all firewall rules, with findings traceable to the source data.</div>
+
+    <h2>Workflow Completion Checklist</h2>
+    <div class="content-card">
+      <ul>
+        <li>Firewall security rules are retrieved successfully through the API.</li>
+        <li>Rule data is parsed into a consistent structure.</li>
+        <li>Hit-count and last-hit information is collected and correlated by rule name.</li>
+        <li>Address objects are retrieved and resolved where possible.</li>
+        <li>AI analysis identifies evidence-based risks and recommendations.</li>
+        <li>The final HTML report is readable, complete and safely rendered.</li>
+        <li>Credentials, execution permissions and report access are protected.</li>
+      </ul>
+    </div>
+    <div class="callout"><strong>Final reminder</strong><p>This workflow is an audit-assistance tool, not an automatic policy-remediation system. Review proposed changes, test them in a controlled environment and follow organizational approval and change-management procedures.</p></div>
+  </article>
+
+  <footer class="footer">
+    <strong>San Lynn AUNG</strong>
+    <p>AI Agent for Firewall Rulebase Audit · n8n Automation Lab</p>
+    <div><span class="tag">Palo Alto Networks</span><span class="tag">n8n</span><span class="tag">AI Security</span><span class="tag">Firewall Audit</span><span class="tag">Automation</span></div>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById("themeToggle");
+  const key = "technical-portfolio-theme";
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (error) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  function setTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    const dark = theme === "dark";
+    button.textContent = dark ? "☀️ Light theme" : "🌙 Dark theme";
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.setAttribute("aria-pressed", String(dark));
+    try { localStorage.setItem(key, theme); } catch (error) {}
+  }
+  setTheme(saved || (prefersDark ? "dark" : "light"));
+  button.addEventListener("click", () => {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Router to Switch — Interactive SVG Explainer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #020617;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .font-mono-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+
+
+
+    /* LED Blink Animations */
+    @keyframes blink-wan {
+      0%, 100% { opacity: 1; }
+      20% { opacity: 0.15; }
+      45% { opacity: 0.9; }
+      65% { opacity: 0.25; }
+      85% { opacity: 1; }
+    }
+    @keyframes blink-fast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.12; }
+    }
+    @keyframes pulse-halo {
+      0%, 100% { r: 7px; opacity: 0.45; }
+      50% { r: 14px; opacity: 0.15; }
+    }
+
+    .led-wan {
+      animation: blink-wan 1.1s linear infinite;
+    }
+    .led-act-active {
+      animation: blink-fast 0.45s ease-in-out infinite;
+    }
+    .led-port-active {
+      animation: blink-fast 0.35s ease-in-out infinite;
+    }
+    .packet-halo {
+      animation: pulse-halo 0.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8 gap-6">
+
+  <!-- Header & Telemetry Bar -->
+  <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-4 px-1">
+    <div>
+      <span class="text-xs font-mono-tech uppercase tracking-widest text-sky-400">Layer 2 / Layer 3 Forwarding</span>
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-100">Edge Router to Core Switch</h1>
+
+  <div class="eyebrow">Network Security Engineering · Exploratory Project Concept</div>
+  <div class="meta">8 December 2026 &nbsp;&nbsp;</div>
+
+    </div>
+
+
+  
+
+
+
+    <div id="hud-badge" class="font-mono-tech text-xs px-3 py-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 text-sky-300">
+      STEP 2: PACKET TRANSMITTING
+    </div>
+  </div>
+
+  <!-- Main SVG Stage Card -->
+  <div class="w-full max-w-4xl rounded-2xl border border-slate-800 bg-slate-950/90 p-4 sm:p-6 shadow-2xl">
+    <svg
+      id="scene"
+      viewBox="0 0 660 320"
+      class="w-full h-auto overflow-visible select-none"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <!-- Glow filter for the active data packet -->
+        <filter id="packet-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <!-- Chassis gradient -->
+        <linearGradient id="chassis-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e293b" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+
+        <!-- Grid pattern -->
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1e293b" stroke-width="0.6" />
+        </pattern>
+      </defs>
+
+      <!-- Background Grid -->
+      <rect width="660" height="320" rx="12" fill="url(#grid)" opacity="0.55" />
+
+      <!-- ============================================================
+           CONNECTION CABLE (Router -> Switch)
+         ============================================================ -->
+      <!-- Base dark cable -->
+      <path
+        d="M 225 140 C 310 140, 340 220, 435 220"
+        stroke="#334155"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+
+      <!-- Highlighted active link path -->
+      <path
+        id="active-cable"
+        d="M 225 140 C 310 140, 340 220, 435 220"
+        stroke="#38bdf8"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        stroke-dasharray="280"
+        stroke-dashoffset="0"
+        style="transition: stroke-dashoffset 0.55s ease, opacity 0.4s ease;"
+      />
+
+      <!-- ============================================================
+           1. NETWORK ROUTER (Left: x=45, y=95)
+         ============================================================ -->
+      <g transform="translate(45, 95)">
+        <!-- Dual Antennas -->
+        <rect x="28" y="-32" width="6" height="34" rx="3" fill="#475569" />
+        <circle cx="31" cy="-32" r="4" fill="#64748b" />
+        <rect x="146" y="-32" width="6" height="34" rx="3" fill="#475569" />
+        <circle cx="149" cy="-32" r="4" fill="#64748b" />
+
+        <!-- Main Router Chassis -->
+        <rect
+          id="router-chassis"
+          x="0"
+          y="0"
+          width="180"
+          height="72"
+          rx="10"
+          fill="url(#chassis-grad)"
+          stroke="#38bdf8"
+          stroke-width="2"
+          style="transition: stroke 0.3s ease;"
+        />
+
+        <!-- Top Bevel Highlight -->
+        <line x1="12" y1="2" x2="168" y2="2" stroke="#475569" stroke-width="1" />
+
+        <!-- Status LEDs -->
+        <circle cx="20" cy="20" r="3.5" fill="#10b981" />
+        <text x="20" y="33" fill="#64748b" font-size="7" text-anchor="middle" class="font-mono-tech">PWR</text>
+
+        <circle cx="38" cy="20" r="3.5" fill="#38bdf8" class="led-wan" />
+        <text x="38" y="33" fill="#64748b" font-size="7" text-anchor="middle" class="font-mono-tech">WAN</text>
+
+        <circle id="router-act-led" cx="56" cy="20" r="3.5" fill="#fbbf24" class="led-act-active" />
+        <text x="56" y="33" fill="#64748b" font-size="7" text-anchor="middle" class="font-mono-tech">ACT</text>
+
+        <!-- RJ45 Ethernet Ports (4x Ports) -->
+        <g id="router-ports"></g>
+
+        <!-- Device Label Bar -->
+        <rect x="12" y="46" width="156" height="16" rx="4" fill="#090d16" />
+        <text
+          x="90"
+          y="57"
+          fill="#e2e8f0"
+          font-size="10"
+          font-weight="600"
+          text-anchor="middle"
+          class="font-mono-tech"
+          letter-spacing="0.08em"
+        >
+          EDGE-RTR-01
+        </text>
+      </g>
+
+      <!-- ============================================================
+           2. LAYER 2 SWITCH (Right: x=435, y=185)
+         ============================================================ -->
+      <g transform="translate(435, 185)">
+        <rect
+          id="switch-chassis"
+          x="0"
+          y="0"
+          width="180"
+          height="64"
+          rx="8"
+          fill="url(#chassis-grad)"
+          stroke="#10b981"
+          stroke-width="2"
+          style="transition: stroke 0.3s ease;"
+        />
+
+        <!-- 6x Switch Ports -->
+        <g id="switch-ports"></g>
+
+        <text
+          x="90"
+          y="51"
+          fill="#cbd5e1"
+          font-size="10"
+          font-weight="600"
+          text-anchor="middle"
+          class="font-mono-tech"
+          letter-spacing="0.08em"
+        >
+          CORE-SW-02
+        </text>
+      </g>
+
+      <!-- ============================================================
+           3. ANIMATED GLOWING DATA PACKET (Active when step === 2)
+         ============================================================ -->
+      <g id="packet-group" filter="url(#packet-glow)">
+        <circle class="packet-halo" cx="0" cy="0" r="9" fill="#38bdf8" opacity="0.35">
+          <animateMotion
+            dur="1.6s"
+            repeatCount="indefinite"
+            path="M 225 140 C 310 140, 340 220, 435 220"
+          />
+        </circle>
+        <circle cx="0" cy="0" r="5.5" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5">
+          <animateMotion
+            dur="1.6s"
+            repeatCount="indefinite"
+            path="M 225 140 C 310 140, 340 220, 435 220"
+          />
+        </circle>
+      </g>
+    </svg>
+
+    <!-- Step Description Bar -->
+    <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+      <p id="step-description" class="text-slate-300">
+        <strong class="text-sky-400 font-mono-tech">STEP 2:</strong> Router <span class="font-mono-tech text-slate-200">EDGE-RTR-01</span> forwards a data frame along the curved trunk link into <span class="font-mono-tech text-slate-200">CORE-SW-02</span> port 1.
+      </p>
+    </div>
+  </div>
+
+  <!-- Step Controls -->
+  <div class="flex flex-wrap items-center justify-center gap-3">
+    <button
+      onclick="setStep(1)"
+      id="btn-1"
+      class="px-4 py-2 rounded-lg text-sm font-mono-tech bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer"
+    >
+      Step 1: Idle Link
+    </button>
+    <button
+      onclick="setStep(2)"
+      id="btn-2"
+      class="px-4 py-2 rounded-lg text-sm font-mono-tech bg-sky-500 text-slate-950 font-bold transition cursor-pointer"
+    >
+      Step 2: Packet Active
+    </button>
+    <button
+      onclick="setStep(3)"
+      id="btn-3"
+      class="px-4 py-2 rounded-lg text-sm font-mono-tech bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer"
+    >
+      Step 3: Settled
+    </button>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    // Build 4 Router RJ45 Ports
+    const routerPortsContainer = document.getElementById("router-ports");
+    for (let i = 0; i < 4; i++) {
+      const px = 82 + i * 22;
+      const g = createSvgEl("g", { transform: `translate(${px}, 14)` });
+      g.appendChild(createSvgEl("rect", {
+        x: 0, y: 0, width: 16, height: 14, rx: 2,
+        fill: "#020617", stroke: "#475569", "stroke-width": 1.2,
+        class: "rtr-port-box"
+      }));
+      g.appendChild(createSvgEl("line", {
+        x1: 4, y1: 3, x2: 12, y2: 3, stroke: "#eab308", "stroke-width": 1
+      }));
+      g.appendChild(createSvgEl("circle", {
+        cx: 8, cy: 19, r: 2, fill: "#334155",
+        class: "rtr-port-led"
+      }));
+      routerPortsContainer.appendChild(g);
+    }
+
+    // Build 6 Switch Ports
+    const switchPortsContainer = document.getElementById("switch-ports");
+    for (let i = 0; i < 6; i++) {
+      const sx = 16 + i * 25;
+      const g = createSvgEl("g", { transform: `translate(${sx}, 14)` });
+      g.appendChild(createSvgEl("rect", {
+        x: 0, y: 0, width: 18, height: 14, rx: 2,
+        fill: "#020617", stroke: "#475569", "stroke-width": 1.2,
+        class: "sw-port-box"
+      }));
+      g.appendChild(createSvgEl("circle", {
+        cx: 9, cy: 19, r: 2, fill: "#334155",
+        class: "sw-port-led"
+      }));
+      switchPortsContainer.appendChild(g);
+    }
+
+    function setStep(step) {
+      const activeCable = document.getElementById("active-cable");
+      const packetGroup = document.getElementById("packet-group");
+      const routerChassis = document.getElementById("router-chassis");
+      const switchChassis = document.getElementById("switch-chassis");
+      const routerActLed = document.getElementById("router-act-led");
+      const hudBadge = document.getElementById("hud-badge");
+      const stepDesc = document.getElementById("step-description");
+
+      // Port elements (index 3 on router, index 0 on switch are active on step === 2)
+      const rtrBoxes = document.querySelectorAll(".rtr-port-box");
+      const rtrLeds = document.querySelectorAll(".rtr-port-led");
+      const swBoxes = document.querySelectorAll(".sw-port-box");
+      const swLeds = document.querySelectorAll(".sw-port-led");
+
+      const isActiveStep = step === 2;
+
+      // Packet visibility
+      packetGroup.style.display = isActiveStep ? "inline" : "none";
+
+      // Cable state
+      if (step === 1) {
+        activeCable.setAttribute("stroke-dashoffset", "280");
+        activeCable.setAttribute("opacity", "0.2");
+      } else if (step === 2) {
+        activeCable.setAttribute("stroke-dashoffset", "0");
+        activeCable.setAttribute("opacity", "1");
+      } else {
+        activeCable.setAttribute("stroke-dashoffset", "0");
+        activeCable.setAttribute("opacity", "0.3");
+      }
+
+      // Chassis borders & ACT LED
+      routerChassis.setAttribute("stroke", isActiveStep ? "#38bdf8" : "#334155");
+      switchChassis.setAttribute("stroke", isActiveStep ? "#10b981" : "#334155");
+      routerActLed.className.baseVal = isActiveStep ? "led-act-active" : "";
+      routerActLed.setAttribute("opacity", isActiveStep ? "1" : "0.35");
+
+      // Reset & highlight active ports
+      rtrBoxes.forEach((box, idx) => {
+        const active = isActiveStep && idx === 3;
+        box.setAttribute("stroke", active ? "#38bdf8" : "#475569");
+      });
+      rtrLeds.forEach((led, idx) => {
+        const active = isActiveStep && idx === 3;
+        led.setAttribute("fill", active ? "#38bdf8" : "#334155");
+        led.setAttribute("class", active ? "rtr-port-led led-port-active" : "rtr-port-led");
+      });
+
+      swBoxes.forEach((box, idx) => {
+        const active = isActiveStep && idx === 0;
+        box.setAttribute("stroke", active ? "#10b981" : "#475569");
+      });
+      swLeds.forEach((led, idx) => {
+        const active = isActiveStep && idx === 0;
+        led.setAttribute("fill", active ? "#10b981" : "#334155");
+        led.setAttribute("class", active ? "sw-port-led led-port-active" : "sw-port-led");
+      });
+
+      // Buttons & HUD
+      [1, 2, 3].forEach((s) => {
+        const btn = document.getElementById(`btn-${s}`);
+        if (s === step) {
+          btn.className = "px-4 py-2 rounded-lg text-sm font-mono-tech bg-sky-500 text-slate-950 font-bold transition cursor-pointer";
+        } else {
+          btn.className = "px-4 py-2 rounded-lg text-sm font-mono-tech bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer";
+        }
+      });
+
+      if (step === 1) {
+        hudBadge.textContent = "STEP 1: LINK STANDBY";
+        hudBadge.className = "font-mono-tech text-xs px-3 py-1.5 rounded-full border border-slate-700 bg-slate-900 text-slate-400";
+        stepDesc.innerHTML = `<strong class="text-slate-300 font-mono-tech">STEP 1:</strong> Physical cable is connected, but no frame is actively crossing the link.`;
+      } else if (step === 2) {
+        hudBadge.textContent = "STEP 2: PACKET TRANSMITTING";
+        hudBadge.className = "font-mono-tech text-xs px-3 py-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 text-sky-300";
+        stepDesc.innerHTML = `<strong class="text-sky-400 font-mono-tech">STEP 2:</strong> Router <span class="font-mono-tech text-slate-200">EDGE-RTR-01</span> forwards a data packet along the curved cable into <span class="font-mono-tech text-slate-200">CORE-SW-02</span>.`;
+      } else {
+        hudBadge.textContent = "STEP 3: FORWARDING COMPLETE";
+        hudBadge.className = "font-mono-tech text-xs px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+        stepDesc.innerHTML = `<strong class="text-emerald-400 font-mono-tech">STEP 3:</strong> Packet received by <span class="font-mono-tech text-slate-200">CORE-SW-02</span>; link returns to idle monitoring.`;
+      }
+    }
+
+    // Initialize at Step 2
+    setStep(2);
+  </script>
+</body>
+</html>

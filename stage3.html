@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Detection Lab — Multi-Model Divergence Gating &amp; Bounded Containment</title>
+  <!-- Tailwind Play CDN: demo build only. Compile the CSS for production use. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --bg-page: #0b111e;
+      --bg-card: #11192b;
+      --bg-elev: #172238;
+      --bg-code: #0d1424;
+      --border-subtle: #24334f;
+      --border-muted: #1c273e;
+      --text-primary: #e6edf7;
+      --text-secondary: #b8c4d9;
+      --text-muted: #8696b0;
+      --grid-stroke: #1c2b45;
+      --link-idle: #334563;
+
+      --syn-brace: #93c5fd;
+      --syn-keyword: #c084fc;
+      --syn-field: #7dd3fc;
+      --syn-operator: #f472b6;
+      --syn-string: #86efac;
+      --syn-number: #fcd34d;
+      --syn-comment: #64748b;
+      --syn-alert: #fda4af;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --bg-elev: #edf2f8;
+      --bg-code: #f8fafc;
+      --border-subtle: #d4dde9;
+      --border-muted: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --grid-stroke: #e2e8f0;
+      --link-idle: #cbd5e1;
+
+      --syn-brace: #1d4ed8;
+      --syn-keyword: #7e22ce;
+      --syn-field: #0369a1;
+      --syn-operator: #be185d;
+      --syn-string: #15803d;
+      --syn-number: #b45309;
+      --syn-comment: #64748b;
+      --syn-alert: #be123c;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .font-mono-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .surface-elev {
+      background-color: var(--bg-elev);
+      border-color: var(--border-subtle);
+    }
+
+    .ide-query-block {
+      background-color: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11.5px;
+      line-height: 1.62;
+      overflow-x: auto;
+    }
+
+    .syn-brace { color: var(--syn-brace); font-weight: 700; }
+    .syn-keyword { color: var(--syn-keyword); font-weight: 600; }
+    .syn-field { color: var(--syn-field); }
+    .syn-operator { color: var(--syn-operator); font-weight: 600; }
+    .syn-string { color: var(--syn-string); }
+    .syn-number { color: var(--syn-number); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+    .syn-alert { color: var(--syn-alert); font-weight: 600; }
+
+    @keyframes pulse-halo {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.1; }
+    }
+    @keyframes blink-led {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.25; }
+    }
+    .pkt-halo { animation: pulse-halo 1.1s ease-in-out infinite; }
+    .led-blink { animation: blink-led 0.9s ease-in-out infinite; }
+    button:focus-visible { outline: 2px solid var(--syn-field); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .pkt-halo, .led-blink { animation: none; }
+      body, .surface-card { transition: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-7 gap-4">
+
+  <!-- Header & Theme Switcher -->
+  <div class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="text-xs font-mono-tech uppercase tracking-widest" style="color: var(--syn-field);">Policy-Gated, Human-Supervised SOC Architecture</span>
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">Multi-Model Divergence Gating &amp; Bounded Containment</h1>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <span id="step-counter" class="font-mono-tech text-xs" style="color: var(--text-muted);">STEP 1 / 4</span>
+      <div id="step-badge" class="font-mono-tech text-xs px-3 py-1.5 rounded-full surface-elev border">
+        ADV-01
+      </div>
+      <button
+        onclick="toggleTheme()"
+        class="font-mono-tech text-xs px-3.5 py-1.5 rounded-lg border surface-elev hover:opacity-90 transition cursor-pointer flex items-center gap-1.5"
+      >
+        <span id="theme-icon">&#9728;</span>
+        <span id="theme-label">Light UI</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Advanced Scenario Selector -->
+  <div id="scenario-tabs" class="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+  <!-- Main Workspace -->
+  <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- SVG Architecture Stage (7 cols) -->
+    <div class="lg:col-span-7 rounded-2xl border surface-card p-4 shadow-lg flex flex-col justify-between">
+      <svg
+        id="adv-svg" role="img" aria-label="Animated architecture diagram of the selected scenario"
+        viewBox="0 0 760 340"
+        class="w-full h-auto overflow-visible select-none"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <filter id="pkt-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <pattern id="tech-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path id="grid-path" d="M 24 0 L 0 0 0 24" fill="none" stroke="#1c2b45" stroke-width="0.6" />
+          </pattern>
+        </defs>
+
+        <!-- Layer 1: Grid -->
+        <rect width="760" height="340" rx="12" fill="url(#tech-grid)" opacity="0.55" />
+
+        <!-- Layer 2: Control & Telemetry Paths -->
+        <g id="layer-links">
+          <path id="path-SRC-COL" d="M 155 115 L 265 115" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-COL-SIEM" d="M 385 115 L 485 115" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-SIEM-DET" d="M 605 115 C 645 115, 645 245, 585 245" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-DET-SOC" d="M 465 245 L 365 245" stroke="#334563" stroke-width="3.5" stroke-linecap="round" />
+          <path id="path-DET-BUF" d="M 525 285 L 525 322 L 95 322 L 95 247" stroke="#334563" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+
+        <!-- Layer 3: Nodes -->
+        <g id="layer-nodes">
+          <g id="node-SRC" transform="translate(35, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#60a5fa" class="led-blink" />
+            <text id="src-title" class="node-title font-mono-tech" x="60" y="21" font-size="9.5" font-weight="700" text-anchor="middle">TELEMETRY</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="src-pill" x="60" y="45" fill="#60a5fa" font-size="8" text-anchor="middle" class="font-mono-tech">Untrusted Input</text>
+            <text id="src-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8" text-anchor="middle">Event Stream</text>
+          </g>
+
+          <g id="node-COL" transform="translate(265, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#34d399" />
+            <text id="col-title" class="node-title font-mono-tech" x="60" y="21" font-size="9.5" font-weight="700" text-anchor="middle">SANITIZER</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="col-pill" x="60" y="45" fill="#34d399" font-size="8" text-anchor="middle" class="font-mono-tech">Prompt / Schema</text>
+            <text id="col-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8" text-anchor="middle">Boundary Guard</text>
+          </g>
+
+          <g id="node-SIEM" transform="translate(485, 75)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#34d399" />
+            <text id="siem-title" class="node-title font-mono-tech" x="60" y="21" font-size="9.5" font-weight="700" text-anchor="middle">ENSEMBLE</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="siem-pill" fill="#60a5fa" class="font-mono-tech" x="60" y="45" font-size="8" text-anchor="middle">Multi-Model Vote</text>
+            <text id="siem-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8" text-anchor="middle">Divergence Check</text>
+          </g>
+
+          <g id="node-BUF" transform="translate(35, 175)">
+            <rect class="node-box" x="0" y="0" width="120" height="72" rx="10" stroke="#334563" stroke-width="1.6" />
+            <circle cx="16" cy="17" r="3.5" fill="#f59e0b" />
+            <text id="buf-title" class="node-title font-mono-tech" x="60" y="20" font-size="9" font-weight="700" text-anchor="middle">QUARANTINE</text>
+            <rect class="node-pill" x="10" y="30" width="100" height="15" rx="4" />
+            <text id="buf-pill" x="60" y="40.5" fill="#f59e0b" font-size="7.8" text-anchor="middle" class="font-mono-tech">High Disagreement</text>
+            <text id="buf-sub" class="node-sub font-mono-tech" x="60" y="59" font-size="7.8" text-anchor="middle">Hold Unverified Action</text>
+          </g>
+
+          <g id="node-DET" transform="translate(465, 205)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#f59e0b" />
+            <text id="det-title" class="node-title font-mono-tech" x="60" y="21" font-size="9.5" font-weight="700" text-anchor="middle">POLICY GATE</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="det-pill" x="60" y="45" fill="#f59e0b" font-size="8" text-anchor="middle" class="font-mono-tech">Blast-Radius Cap</text>
+            <text id="det-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8" text-anchor="middle">Read-Only / Allow</text>
+          </g>
+
+          <g id="node-SOC" transform="translate(245, 205)">
+            <rect class="node-box" x="0" y="0" width="120" height="80" rx="10" stroke="#334563" stroke-width="1.8" />
+            <circle cx="16" cy="18" r="3.5" fill="#f43f5e" />
+            <text id="soc-title" class="node-title font-mono-tech" x="60" y="21" font-size="9.5" font-weight="700" text-anchor="middle">CONTAINMENT</text>
+            <rect class="node-pill" x="10" y="34" width="100" height="16" rx="4" />
+            <text id="soc-pill" x="60" y="45" fill="#f43f5e" font-size="8" text-anchor="middle" class="font-mono-tech">Scoped Action</text>
+            <text id="soc-sub" class="node-sub font-mono-tech" x="60" y="66" font-size="8" text-anchor="middle">Human Approval</text>
+          </g>
+        </g>
+
+        <!-- Layer 4: Badges -->
+        <g id="layer-badges"></g>
+
+        <!-- Layer 5: Animated Packets -->
+        <g id="layer-packets" filter="url(#pkt-glow)"></g>
+      </svg>
+
+      <div class="mt-3 pt-3 border-t" style="border-color: var(--border-muted);">
+        <h2 id="step-title" class="text-sm font-semibold" aria-live="polite"></h2>
+        <p id="step-desc" class="text-xs sm:text-sm mt-1 leading-relaxed" style="color: var(--text-secondary);"></p>
+      </div>
+    </div>
+
+    <!-- IDE Policy & Consensus Syntax { ... } Inspector (5 cols) -->
+    <div class="lg:col-span-5 rounded-2xl border surface-card p-4 shadow-lg flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-muted);">
+          <span class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--text-secondary);">Illustrative Policy Pseudocode { }</span>
+          <span id="stage-tag" class="text-[11px] font-mono-tech px-2 py-0.5 rounded surface-elev border">GATE { }</span>
+        </div>
+
+        <div id="ide-query-container" class="mt-3 space-y-3"></div>
+        <p class="mt-2 text-[11px]" style="color: var(--text-muted);">Pseudocode for illustration. Production equivalents: OPA/Rego, Cedar or CEL, evaluated outside the model.</p>
+      </div>
+
+      <div id="status-pills" class="mt-3 pt-3 border-t space-y-1.5 text-xs font-mono-tech" style="border-color: var(--border-muted);"></div>
+    </div>
+  </div>
+
+  <!-- Step Controls -->
+  <div class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3">
+    <div id="step-buttons" class="flex flex-wrap items-center gap-2"></div>
+
+    <div class="flex items-center gap-2 text-xs font-mono-tech">
+      <button onclick="prevStep()" class="px-3 py-1.5 rounded-lg border surface-elev hover:opacity-90 cursor-pointer">&larr; Back</button>
+      <button onclick="nextStep()" class="px-3 py-1.5 rounded-lg border surface-elev hover:opacity-90 cursor-pointer">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Concise Architectural Summary -->
+  <section class="w-full max-w-6xl rounded-2xl border surface-card p-5 shadow-lg space-y-2.5">
+    <h3 id="summary-heading" class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--syn-field);">Architectural Overview</h3>
+    <p id="summary-p1" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+    <p id="summary-p2" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+    <p id="summary-p3" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+  </section>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let currentTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+
+    const kw = t => ({ type: "kw", text: t }), fd = t => ({ type: "field", text: t }), op = t => ({ type: "op", text: t }),
+          st = t => ({ type: "str", text: t }), nm = t => ({ type: "num", text: t }), pl = t => ({ type: "plain", text: t }),
+          cm = t => ({ type: "comment", text: t });
+
+    const scenarios = [
+      {
+        id: "multi-model-consensus",
+        tabTitle: "1. Multi-Model Consensus & Divergence",
+        tabSub: "Divergence Gate on the Action, Not the Alert",
+        nodes: {
+          SRC: { title: "TELEMETRY", pill: "Untrusted Log", sub: "Raw Event Input" },
+          COL: { title: "SANITIZER", pill: "Delimit + Validate", sub: "Mitigation, Not Proof" },
+          SIEM: { title: "ENSEMBLE", pill: "3-Model Vote", sub: "Divergence Scoring" },
+          BUF: { title: "QUARANTINE", pill: "Divergence Detected", sub: "Hold Action, Not Alert" },
+          DET: { title: "CONSENSUS GATE", pill: "Divergence Cap", sub: "Stability Check" },
+          SOC: { title: "CONSENSUS CASE", pill: "High Agreement", sub: "Analyst Ready" }
+        },
+        summaryHeading: "Multi-Model Consensus & Divergence Control",
+        summaryP1: "A triage assistant sits in an awkward position: it reads attacker-influenced text (hostnames, user agents, command lines, email subjects, file paths) and its output can drive real decisions. A single model can misread ambiguous telemetry with full confidence, and a crafted string inside a log field may steer its judgment in ways nobody sees. The sanitizer at the front reduces that exposure by delimiting untrusted fields and validating structure, but it is a mitigation, not a guarantee, so the rest of the pipeline is designed on the assumption that some injection will get through.",
+        summaryP2: "The ensemble puts the same hypothesis to several models and reduces their answers to one number: divergence, here the normalised standard deviation of their severity scores on a 0 to 1 scale. This measures disagreement between models, not drift in the ML sense of distribution shift over time. When divergence is within the cap and enough models returned valid output, the case is promoted. When it spikes, the gate holds the proposed action in quarantine, but never the alert itself: the analyst still sees it, flagged as contested, and an escalation timer stops quarantine from becoming a black hole that quietly delays response. Enrichment or analyst input can be re-scored, which is how a contested case becomes a clean one.",
+        summaryP3: "Treat agreement as evidence, not proof. Models trained on overlapping data share blind spots and can fail together on the same crafted input, so a low-divergence result is labelled consensus, carries ground truth as unverified, and never substitutes for policy limits or analyst review. For deployment, the 0.20 cap is illustrative and must be calibrated against labelled historical alerts to hit a target false-quarantine rate. Running several models on every alert is rarely affordable at SOC volumes, so a cheap pre-filter should send only alerts that could trigger an action to the ensemble. Decide the failure mode up front as well: if a model times out, the quorum shrinks and the gate should fail closed on automated actions.",
+        steps: [
+          {
+            buttonLabel: "1. Untrusted Input", badge: "BOUNDARY INTAKE", stageTag: "ISOLATION { }",
+            title: "Untrusted Telemetry Enters a Hardened Triage Boundary",
+            description: "Raw alert telemetry enters with untrusted string fields delimited and schema-validated. This reduces, but cannot eliminate, injection risk, so every downstream gate assumes the sanitizer can be bypassed.",
+            activeNodes: { SRC: "#60a5fa", COL: "#34d399" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "Raw Event", x: 210, y: 96 },
+              "COL-SIEM": { color: "#34d399", label: "Delimited", x: 435, y: 96 }
+            },
+            packets: [{ pathId: "path-COL-SIEM", label: "EVENT", color: "#34d399", dur: "1.4s" }],
+            queryBlock: {
+              title: "input_boundary",
+              comment: "// Fields are untrusted data; validation is a mitigation, not a guarantee",
+              lines: [
+                [kw("DELIMIT "), fd("telemetry.payload"), kw(" AS "), st('"untrusted_data"')],
+                [kw("REQUIRE "), fd("schema.validated"), op(" == "), nm("true")],
+                [kw("ASSUME "), fd("injection.may_succeed"), op(" == "), nm("true")]
+              ]
+            },
+            pills: [
+              { label: "Boundary Mode", value: "Delimited + Schema-Checked", tone: "mint" },
+              { label: "Ensemble Scope", value: "Action-Triggering Alerts", tone: "sky" },
+              { label: "Ensemble Quorum", value: "3 Models Ready", tone: "sky" }
+            ]
+          },
+          {
+            buttonLabel: "2. Divergence Spike", badge: "HIGH DIVERGENCE", stageTag: "DIVERGENCE GATE { }",
+            title: "Model Disagreement Exceeds the Divergence Threshold",
+            description: "Competing models give divergent severity ratings on an ambiguous event. The proposed action is held in quarantine, but the alert itself still reaches an analyst, flagged as contested.",
+            activeNodes: { SIEM: "#f59e0b", DET: "#f43f5e", BUF: "#f59e0b" },
+            linkStates: {
+              "SIEM-DET": { color: "#f59e0b", label: "Div = 0.42", x: 660, y: 180 },
+              "DET-BUF": { color: "#f59e0b", label: "Action Held", x: 300, y: 322 }
+            },
+            packets: [{ pathId: "path-DET-BUF", label: "HOLD", color: "#f59e0b", dur: "2.4s" }],
+            queryBlock: {
+              title: "divergence_check",
+              comment: "// divergence = normalised std-dev of model severity scores (0-1); cap tuned on labelled alerts",
+              lines: [
+                [kw("COMPUTE "), fd("consensus.divergence"), op(" = "), nm("0.42")],
+                [kw("IF "), fd("consensus.divergence"), op(" > "), nm("0.20"), kw(" HOLD "), fd("action.auto_escalate")],
+                [kw("FLAG "), fd("alert.note"), op(" = "), st('"models_disagree"'), cm("  // alert still forwarded")],
+                [kw("ON "), fd("quarantine.age"), op(" > "), nm("15m"), kw(" ESCALATE "), st('"analyst_queue"')]
+              ]
+            },
+            pills: [
+              { label: "Consensus Divergence", value: "0.42 (Above 0.20 Cap)", tone: "rose" },
+              { label: "Automated Action", value: "Held; Alert Flagged", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "3. Consensus Reached", badge: "LOW DIVERGENCE", stageTag: "QUORUM PASS { }",
+            title: "Models Converge Within Safe Divergence Bounds",
+            description: "Enrichment or analyst input is re-scored by the ensemble. Low divergence clears the gate and the case is promoted.",
+            activeNodes: { SIEM: "#34d399", DET: "#34d399" },
+            linkStates: {
+              "SIEM-DET": { color: "#34d399", label: "Div = 0.08", x: 660, y: 180 },
+              "DET-SOC": { color: "#34d399", label: "Promoted", x: 415, y: 226 }
+            },
+            packets: [{ pathId: "path-DET-SOC", label: "PASS", color: "#34d399", dur: "1.3s" }],
+            queryBlock: {
+              title: "quorum_alignment",
+              comment: "// quorum = models returning valid output; divergence is computed over those",
+              lines: [
+                [kw("WHERE "), fd("consensus.divergence"), op(" <= "), nm("0.20"), kw(" AND "), fd("quorum_count"), op(" >= "), nm("2")],
+                [kw("ALLOW "), fd("triage.promote"), op(" = "), nm("true")]
+              ]
+            },
+            pills: [
+              { label: "Consensus Divergence", value: "0.08 (Within Cap)", tone: "mint" },
+              { label: "Quorum Agreement", value: "3 / 3 Aligned", tone: "sky" }
+            ]
+          },
+          {
+            buttonLabel: "4. Analyst Handoff", badge: "CONSENSUS SIGNAL", stageTag: "HANDOFF { }",
+            title: "Consensus-Scored Summary Reaches the SOC Queue",
+            description: "A structured summary with consensus score and disagreement notes reaches the SOC queue. Agreement is a signal, not proof, so the final decision stays with the analyst.",
+            activeNodes: { SOC: "#f43f5e" },
+            linkStates: { "DET-SOC": { color: "#f43f5e", label: "Case Ready", x: 415, y: 226 } },
+            packets: [{ pathId: "path-DET-SOC", label: "CASE", color: "#f43f5e", dur: "1.4s" }],
+            queryBlock: {
+              title: "soc_handoff",
+              comment: "// Attach scores; agreement is not ground truth; authority stays human",
+              lines: [
+                [kw("EMIT "), fd("case.consensus"), op(" = "), st('"agreed"')],
+                [kw("EMIT "), fd("case.ground_truth"), op(" = "), st('"unverified"')],
+                [kw("EMIT "), fd("human_approval"), op(" = "), st('"required"')],
+                [kw("LOG "), fd("audit.record"), op(" = "), st('"append_only"')]
+              ]
+            },
+            pills: [
+              { label: "Decision Authority", value: "Human Analyst", tone: "rose" },
+              { label: "Audit Trail", value: "Append-Only Log", tone: "mint" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "bounded-containment",
+        tabTitle: "2. Bounded Containment Policy",
+        tabSub: "Least Privilege & Blast-Radius Guardrails",
+        nodes: {
+          SRC: { title: "ALERT SIGNAL", pill: "Confirmed Risk", sub: "Triage Finding" },
+          COL: { title: "READ-ONLY TOOL", pill: "Scoped Query", sub: "No Write Creds" },
+          SIEM: { title: "RISK CONTEXT", pill: "Asset Criticality", sub: "Dependency Scoring" },
+          BUF: { title: "REVIEW QUEUE", pill: "Denied Auto-Exec", sub: "Human Decision" },
+          DET: { title: "POLICY ENGINE", pill: "Allowlist Gate", sub: "Enforced Outside LLM" },
+          SOC: { title: "CONTAINMENT", pill: "Scoped Action", sub: "Lease + Rollback" }
+        },
+        summaryHeading: "Bounded Containment & Blast-Radius Control",
+        summaryP1: "Response automation is only as safe as its worst decision. Isolating the wrong domain controller, disabling a service account that many systems depend on, or blocking an entire subnet can cause more damage than the intrusion it was meant to stop. Poisoned logs turn this into a security problem as well as a reliability one: an attacker who can steer an agent toward containing a critical host has turned your response tooling into a denial-of-service weapon (OWASP LLM01, prompt injection, and LLM06, excessive agency).",
+        summaryP2: "The design limits what the agent can do before it decides anything. Investigation runs through read-only tools whose credentials cannot write, enforced by RBAC outside the model rather than by the agent checking itself. A policy engine, also outside the model, then evaluates each proposed action against blast radius: target count, asset tier, a dependency-based impact score, and whether the action is an identity change. Anything over the cap is denied auto-execution and routed to a human review queue. Count alone is a weak proxy, since one host with many dependents can matter more than five workstations.",
+        summaryP3: "What passes the gate is still bounded. By default every containment needs operator sign-off, so the system is human-supervised rather than autonomous; only a pre-authorised, reversible, non-critical action class, such as a single workstation, may be allowed to auto-execute. Each action is time-boxed with a lease, written to an append-only audit log, and re-evaluated at expiry (renew or analyst release) instead of being silently released, because releasing a still-compromised host is its own risk. Rollback paths should be tested before the first live use, and the allowlist reviewed whenever asset tiers or dependencies change.",
+        steps: [
+          {
+            buttonLabel: "1. Read-Only Context", badge: "SAFE INVESTIGATION", stageTag: "READ-ONLY { }",
+            title: "Agent Gathers Context Using Read-Only Scoped Queries",
+            description: "Before proposing containment, the workflow queries asset criticality and session telemetry through read-only interfaces. Read access can still expose data, so queries are scoped, rate-limited and logged.",
+            activeNodes: { SRC: "#60a5fa", COL: "#34d399" },
+            linkStates: {
+              "SRC-COL": { color: "#60a5fa", label: "Finding", x: 210, y: 96 },
+              "COL-SIEM": { color: "#34d399", label: "Read-Only", x: 435, y: 96 }
+            },
+            packets: [{ pathId: "path-COL-SIEM", label: "READ", color: "#34d399", dur: "1.4s" }],
+            queryBlock: {
+              title: "readonly_scope",
+              comment: "// Enforced by scoped credentials / RBAC outside the model, not by agent self-check",
+              lines: [
+                [kw("GRANT "), fd("tool.access"), op(" = "), st('"read_only"')],
+                [kw("ENFORCE "), fd("credential.scope"), op(" == "), st('"read_only"')],
+                [kw("LOG "), fd("query.audit"), op(" = "), nm("true")]
+              ]
+            },
+            pills: [
+              { label: "Tool Privilege", value: "Read-Only Enforced", tone: "mint" },
+              { label: "State-Change Privilege", value: "None Granted", tone: "sky" }
+            ]
+          },
+          {
+            buttonLabel: "2. Blast-Radius Check", badge: "IMPACT EVALUATION", stageTag: "SCOPE CHECK { }",
+            title: "Policy Gate Blocks Unbounded Wide-Scope Actions",
+            description: "Actions touching multiple hosts, tier-0 assets, assets with many dependents, or identity changes (account disable, token revoke) are denied auto-execution and routed to human review. Blast radius is scored from dependencies, not target count alone.",
+            activeNodes: { SIEM: "#f59e0b", DET: "#f43f5e", BUF: "#f59e0b" },
+            linkStates: {
+              "SIEM-DET": { color: "#f59e0b", label: "Scope = Wide", x: 660, y: 180 },
+              "DET-BUF": { color: "#f43f5e", label: "Denied Auto-Exec", x: 300, y: 322 }
+            },
+            packets: [{ pathId: "path-DET-BUF", label: "DENIED", color: "#f43f5e", dur: "2.4s" }],
+            queryBlock: {
+              title: "blast_radius_gate",
+              comment: "// Count alone is a weak proxy; score dependency impact and identity changes too",
+              lines: [
+                [kw("IF "), fd("target.count"), op(" > "), nm("1"), kw(" OR "), fd("asset.tier"), op(" == "), st('"tier0_core"')],
+                [kw("OR "), fd("dependents.blast_score"), op(" > "), nm("0.30"), kw(" OR "), fd("action.class"), op(" == "), st('"identity_change"')],
+                [kw("SET "), fd("auto_execute"), op(" = "), nm("false"), pl(", "), kw("ROUTE "), st('"review_queue"')]
+              ]
+            },
+            pills: [
+              { label: "Blast-Radius Cap", value: "1 Host + Low Dependents", tone: "rose" },
+              { label: "Policy Verdict", value: "Auto-Exec Denied", tone: "amber" }
+            ]
+          },
+          {
+            buttonLabel: "3. Scoped Proposal", badge: "BOUNDED PLAN", stageTag: "LEASE TTL { }",
+            title: "Single-Host Containment Drafted with Expiration Lease",
+            description: "A narrowly scoped action for one workstation is prepared with a reversible lease. Operator sign-off is the default; only a pre-authorised low-risk class may auto-execute.",
+            activeNodes: { DET: "#34d399", SOC: "#60a5fa" },
+            linkStates: {
+              "SIEM-DET": { color: "#34d399", label: "1 Host Scoped", x: 660, y: 180 },
+              "DET-SOC": { color: "#60a5fa", label: "Lease 30m", x: 415, y: 226 }
+            },
+            packets: [{ pathId: "path-DET-SOC", label: "PLAN", color: "#60a5fa", dur: "1.4s" }],
+            queryBlock: {
+              title: "bounded_lease",
+              comment: "// Default is human sign-off; auto-exec only for a pre-authorised, reversible class",
+              lines: [
+                [kw("REQUIRE "), fd("target.count"), op(" == "), nm("1"), kw(" AND "), fd("lease_minutes"), op(" <= "), nm("30")],
+                [kw("REQUIRE "), fd("operator_signoff"), op(" == "), nm("true")],
+                [kw("UNLESS "), fd("action.class"), op(" == "), st('"preauthorised_low_risk"')],
+                [kw("  AND "), fd("asset.tier"), op(" == "), st('"workstation"')]
+              ]
+            },
+            pills: [
+              { label: "Containment Lease", value: "30 Minutes (Reversible)", tone: "sky" },
+              { label: "Approval Gate", value: "Operator Sign-Off (Default)", tone: "mint" }
+            ]
+          },
+          {
+            buttonLabel: "4. Controlled Action", badge: "AUDITED CONTAINMENT", stageTag: "EXECUTED { }",
+            title: "Scoped Containment Runs Under Policy & Audit Logging",
+            description: "Once approved, the single-host action executes with full audit logging. At lease expiry the case is re-evaluated (renew or analyst release) instead of the host being silently released.",
+            activeNodes: { SOC: "#f43f5e" },
+            linkStates: { "DET-SOC": { color: "#f43f5e", label: "Audited Run", x: 415, y: 226 } },
+            packets: [{ pathId: "path-DET-SOC", label: "COMMIT", color: "#f43f5e", dur: "1.4s" }],
+            queryBlock: {
+              title: "audit_commitment",
+              comment: "// Record bounded execution; expiry triggers re-evaluation, not silent release",
+              lines: [
+                [kw("LOG "), fd("action.status"), op(" = "), st('"contained"')],
+                [kw("ON "), fd("lease.expiry"), kw(" ROUTE "), st('"re_evaluate"')]
+              ]
+            },
+            pills: [
+              { label: "Execution Scope", value: "1 Isolated Host", tone: "rose" },
+              { label: "Lease Expiry", value: "Re-evaluate / Analyst Release", tone: "mint" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const tokenClassMap = {
+      kw: "syn-keyword",
+      field: "syn-field",
+      op: "syn-operator",
+      str: "syn-string",
+      num: "syn-number",
+      comment: "syn-comment",
+      alert: "syn-alert",
+      plain: ""
+    };
+
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function applyThemeVisuals() {
+      const isDark = currentTheme === "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+
+      document.getElementById("theme-icon").innerHTML = isDark ? "&#9728;" : "&#9790;";
+      document.getElementById("theme-label").textContent = isDark ? "Light UI" : "Dark UI";
+
+      const gridPath = document.getElementById("grid-path");
+      if (gridPath) {
+        gridPath.setAttribute("stroke", isDark ? "#1c2b45" : "#dde4ee");
+      }
+
+      const boxFill = isDark ? "#151f34" : "#f8fafc";
+      const pillFill = isDark ? "#1e2c47" : "#e2e8f0";
+      const titleFill = isDark ? "#f1f5f9" : "#0f172a";
+      const subFill = isDark ? "#94a3b8" : "#475569";
+
+      document.querySelectorAll(".node-box").forEach((el) => el.setAttribute("fill", boxFill));
+      document.querySelectorAll(".node-pill").forEach((el) => el.setAttribute("fill", pillFill));
+      document.querySelectorAll(".node-title").forEach((el) => el.setAttribute("fill", titleFill));
+      document.querySelectorAll(".node-sub").forEach((el) => el.setAttribute("fill", subFill));
+
+      renderScenarioTabs();
+      renderStep(currentStepIdx);
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      applyThemeVisuals();
+    }
+
+    function renderScenarioTabs() {
+      const container = document.getElementById("scenario-tabs");
+      const isDark = currentTheme === "dark";
+      container.innerHTML = "";
+
+      scenarios.forEach((sc, idx) => {
+        const active = idx === currentScenarioIdx;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectScenario(idx);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.className = "text-left p-3 rounded-xl border transition cursor-pointer";
+        if (active) {
+          btn.style.backgroundColor = isDark ? "#192640" : "#eff6ff";
+          btn.style.borderColor = isDark ? "#60a5fa" : "#2563eb";
+        } else {
+          btn.style.backgroundColor = "var(--bg-card)";
+          btn.style.borderColor = "var(--border-subtle)";
+        }
+        btn.innerHTML = `
+          <div class="text-xs font-mono-tech font-bold" style="color: ${active ? (isDark ? "#93c5fd" : "#1d4ed8") : "var(--text-primary)"};">
+            ${esc(sc.tabTitle)}
+          </div>
+          <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">${esc(sc.tabSub)}</div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectScenario(scIdx) {
+      currentScenarioIdx = scIdx;
+      currentStepIdx = 0;
+      const sc = scenarios[scIdx];
+
+      const mapping = [
+        ["SRC", "src"],
+        ["COL", "col"],
+        ["SIEM", "siem"],
+        ["BUF", "buf"],
+        ["DET", "det"],
+        ["SOC", "soc"]
+      ];
+      mapping.forEach(([key, prefix]) => {
+        if (sc.nodes[key]) {
+          document.getElementById(`${prefix}-title`).textContent = sc.nodes[key].title;
+          document.getElementById(`${prefix}-pill`).textContent = sc.nodes[key].pill;
+          document.getElementById(`${prefix}-sub`).textContent = sc.nodes[key].sub;
+        }
+      });
+
+      document.getElementById("summary-heading").textContent = sc.summaryHeading;
+      document.getElementById("summary-p1").textContent = sc.summaryP1;
+      document.getElementById("summary-p2").textContent = sc.summaryP2;
+      document.getElementById("summary-p3").textContent = sc.summaryP3;
+
+      renderScenarioTabs();
+      renderStep(0);
+    }
+
+    function renderIdeQueryBlock(qb) {
+      const badgeBg = currentTheme === "dark" ? "#0d1424" : "#f8fafc";
+      const renderedLines = qb.lines
+        .map((tokens) => {
+          const inner = tokens
+            .map((t) => {
+              const cls = tokenClassMap[t.type] || "";
+              return cls ? `<span class="${cls}">${esc(t.text)}</span>` : `<span>${esc(t.text)}</span>`;
+            })
+            .join("");
+          return `<div class="pl-4">${inner}</div>`;
+        })
+        .join("");
+
+      return `
+        <div class="ide-query-block" style="background-color: ${badgeBg};">
+          <div class="syn-comment mb-1">${esc(qb.comment)}</div>
+          <div>
+            <span class="syn-field font-semibold">${esc(qb.title)}</span>
+            <span class="syn-brace"> {</span>
+          </div>
+          ${renderedLines}
+          <div>
+            <span class="syn-brace">}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep(stepIdx) {
+      currentStepIdx = stepIdx;
+      const sc = scenarios[currentScenarioIdx];
+      const step = sc.steps[stepIdx];
+      const isDark = currentTheme === "dark";
+      const idleStroke = isDark ? "#334563" : "#cbd5e1";
+      const badgeBg = isDark ? "#11192b" : "#ffffff";
+
+      document.getElementById("step-counter").textContent = `STEP ${stepIdx + 1} / ${sc.steps.length}`;
+      document.getElementById("step-badge").textContent = step.badge;
+      document.getElementById("stage-tag").textContent = step.stageTag;
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-desc").textContent = step.description;
+
+      ["SRC", "COL", "SIEM", "BUF", "DET", "SOC"].forEach((nodeKey) => {
+        const rect = document.querySelector(`#node-${nodeKey} rect.node-box`);
+        if (rect) {
+          const activeColor = step.activeNodes[nodeKey];
+          rect.setAttribute("stroke", activeColor || idleStroke);
+          rect.setAttribute("stroke-width", activeColor ? "2.3" : "1.6");
+        }
+      });
+
+      ["path-SRC-COL", "path-COL-SIEM", "path-SIEM-DET", "path-DET-SOC", "path-DET-BUF"].forEach((id) => {
+        const p = document.getElementById(id);
+        if (p) {
+          p.setAttribute("stroke", idleStroke);
+          p.setAttribute("opacity", isDark ? "0.42" : "0.72");
+        }
+      });
+
+      const badgesLayer = document.getElementById("layer-badges");
+      badgesLayer.innerHTML = "";
+
+      Object.entries(step.linkStates).forEach(([key, state]) => {
+        const pathEl = document.getElementById(`path-${key}`);
+        if (pathEl) {
+          pathEl.setAttribute("stroke", state.color);
+          pathEl.setAttribute("opacity", "1");
+        }
+
+        const width = Math.max(88, state.label.length * 6.3 + 14);
+        badgesLayer.appendChild(svgEl("rect", {
+          x: state.x - width / 2,
+          y: state.y - 10,
+          width,
+          height: 20,
+          rx: 5,
+          fill: badgeBg,
+          stroke: state.color,
+          "stroke-width": 1.3
+        }));
+        const txt = svgEl("text", {
+          x: state.x,
+          y: state.y + 3.5,
+          fill: state.color,
+          "font-size": "8.3",
+          "font-weight": "700",
+          "text-anchor": "middle",
+          class: "font-mono-tech"
+        });
+        txt.textContent = state.label;
+        badgesLayer.appendChild(txt);
+      });
+
+      const packetsLayer = document.getElementById("layer-packets");
+      packetsLayer.innerHTML = "";
+
+      step.packets.forEach((pkt) => {
+        const pathEl = document.getElementById(pkt.pathId);
+        if (!pathEl) return;
+        const d = pathEl.getAttribute("d");
+
+        const g = svgEl("g");
+        const halo = svgEl("circle", { r: 10, fill: pkt.color, opacity: 0.3, class: "pkt-halo" });
+        const core = svgEl("circle", { r: 4.8, fill: "#ffffff", stroke: pkt.color, "stroke-width": 2.3 });
+        const label = svgEl("text", {
+          y: -10,
+          fill: isDark ? "#f1f5f9" : "#0f172a",
+          "font-size": "8.3",
+          "font-weight": "700",
+          "text-anchor": "middle",
+          class: "font-mono-tech"
+        });
+        label.textContent = pkt.label;
+
+        [halo, core, label].forEach((shape) => {
+          shape.appendChild(svgEl("animateMotion", {
+            dur: pkt.dur,
+            repeatCount: "indefinite",
+            path: d,
+            keyPoints: pkt.reverse ? "1;0" : "0;1",
+            keyTimes: "0;1",
+            calcMode: "linear"
+          }));
+          g.appendChild(shape);
+        });
+
+        packetsLayer.appendChild(g);
+      });
+
+      document.getElementById("ide-query-container").innerHTML = renderIdeQueryBlock(step.queryBlock);
+
+      const pillsBox = document.getElementById("status-pills");
+      pillsBox.innerHTML = "";
+      const toneMap = {
+        sky: isDark ? "text-sky-300" : "text-sky-700",
+        mint: isDark ? "text-emerald-300" : "text-emerald-700",
+        amber: isDark ? "text-amber-300" : "text-amber-700",
+        rose: isDark ? "text-rose-300" : "text-rose-700",
+        neutral: ""
+      };
+      step.pills.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between px-2.5 py-1.5 rounded-lg border surface-elev";
+        row.innerHTML = `
+          <span style="color: var(--text-muted);">${esc(p.label)}</span>
+          <span class="font-semibold ${toneMap[p.tone] || ""}">${esc(p.value)}</span>
+        `;
+        pillsBox.appendChild(row);
+      });
+
+      const btnContainer = document.getElementById("step-buttons");
+      btnContainer.innerHTML = "";
+      sc.steps.forEach((s, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = s.buttonLabel;
+        btn.setAttribute("aria-pressed", String(i === stepIdx));
+        if (i === stepIdx) {
+          btn.className = "px-3.5 py-2 rounded-lg text-xs font-mono-tech font-bold transition cursor-pointer";
+          btn.style.backgroundColor = isDark ? "#60a5fa" : "#2563eb";
+          btn.style.color = "#ffffff";
+        } else {
+          btn.className = "px-3.5 py-2 rounded-lg text-xs font-mono-tech border surface-elev hover:opacity-90 transition cursor-pointer";
+          btn.style.color = "var(--text-secondary)";
+        }
+        btn.onclick = () => renderStep(i);
+        btnContainer.appendChild(btn);
+      });
+    }
+
+    function nextStep() {
+      const total = scenarios[currentScenarioIdx].steps.length;
+      renderStep((currentStepIdx + 1) % total);
+    }
+
+    function prevStep() {
+      const total = scenarios[currentScenarioIdx].steps.length;
+      renderStep((currentStepIdx - 1 + total) % total);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") nextStep();
+      if (e.key === "ArrowLeft") prevStep();
+    });
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const _renderStep = renderStep;
+    renderStep = function (i) {
+      _renderStep(i);
+      if (reduceMotion.matches) document.getElementById("adv-svg").pauseAnimations();
+    };
+
+    selectScenario(0);
+    applyThemeVisuals();
+  </script>
+</body>
+</html>

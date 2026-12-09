@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Appendix to the Active Directory Monitoring lab guide: why Grafana Loki was chosen over the Elastic Stack.">
+<title>Appendix — Why Grafana, Not the Elastic Stack | Technical Portfolio</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--glow:#e7f0f8;--panel:#fff;--soft:#edf3f8;
+  --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+  --code-bg:#f0f4f9;--code-text:#13202e;
+  --syn-func:#6f42c1;--syn-pipe:#087f9b;--syn-label:#0550ae;--syn-str:#116329;
+  --syn-op:#cf222e;--syn-num:#953800;--syn-regex:#8250df;--syn-kw:#0550ae;--syn-comment:#57606a;
+  --green:rgba(57,255,20,.48);--yellow:rgba(255,220,0,.52);
+  --pink:rgba(255,105,180,.42);--blue:rgba(90,170,255,.30);
+  --shadow:0 6px 18px rgba(30,55,80,.06);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10151d;--glow:#1b2a3b;--panel:#171f2b;--soft:#1d2937;
+  --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+  --code-bg:#0d1219;--code-text:#dce6f2;
+  --syn-func:#d2a8ff;--syn-pipe:#79d9ed;--syn-label:#79c0ff;--syn-str:#7ee787;
+  --syn-op:#ff7b72;--syn-num:#ffa657;--syn-regex:#e2b3ff;--syn-kw:#79c0ff;--syn-comment:#8b949e;
+  --green:rgba(57,255,20,.30);--yellow:rgba(255,220,0,.28);
+  --pink:rgba(255,105,180,.27);--blue:rgba(90,170,255,.25);
+  --shadow:0 8px 20px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%);
+  color:var(--text);
+  font:15.5px/1.26 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.012em;transition:background-color .2s,color .2s;
+}
+.page{width:min(900px,calc(100% - 32px));margin:0 auto;padding:22px 0 44px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.theme-toggle{
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  color:var(--text);padding:6px 13px;font:inherit;font-size:.84rem;
+  font-weight:650;cursor:pointer;box-shadow:var(--shadow)
+}
+.theme-toggle:hover{border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:.73rem;font-weight:750}
+h1{font-size:clamp(1.9rem,5vw,2.95rem);line-height:1.04;margin:6px 0 8px;letter-spacing:-.04em;font-weight:780}
+.subtitle{color:var(--muted);font-size:.98rem;max-width:780px;margin:0 0 12px;line-height:1.28}
+.meta{color:var(--muted);font-size:.82rem;border-block:1px solid var(--line);padding:6px 0;margin-bottom:16px;line-height:1.25}
+h2{font-size:1.32rem;margin:1.05em 0 .22em;line-height:1.14;letter-spacing:-.025em;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding-bottom:3px}
+h3{font-size:1.02rem;margin:.65em 0 .2em;color:var(--text);line-height:1.2}
+p{margin:.24em 0;line-height:1.26}
+ul,ol{padding-left:1.3rem;margin:.2em 0 .35em}
+li{padding:.02rem 0;margin:.1em 0;line-height:1.25}
+strong{color:var(--text);font-weight:750}
+code{
+  font-family:"JetBrains Mono","Cascadia Code","Consolas",monospace;
+  font-size:.86em;background:var(--soft);border:1px solid var(--line);
+  padding:0 .28em;border-radius:4px;color:var(--text)
+}
+
+/* Highlight classes: wrap only the word, phrase or sentence to emphasize. */
+.highlight{padding:0 .16em .04em;border-radius:.2em;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+
+.callout{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid #39c916;
+  padding:8px 13px;border-radius:7px;margin:8px 0;box-shadow:var(--shadow);line-height:1.25
+}
+.callout.warn{border-left-color:#e59e00}
+.callout.tip{border-left-color:var(--accent)}
+.callout p{margin:.15em 0}
+
+.content-card{
+  background:var(--panel);border:1px solid var(--line);
+  padding:10px 14px;border-radius:8px;margin:9px 0;box-shadow:var(--shadow)
+}
+.content-card h3{margin-top:0}
+
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.89rem;line-height:1.24}
+th,td{text-align:left;padding:5px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--accent);background:var(--soft);font-weight:700}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+
+.tags{margin-top:8px}
+.tag{display:inline-block;padding:2px 8px;margin:2px 4px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--soft);font-size:.76rem;line-height:1.2}
+.footer{border-top:1px solid var(--line);margin-top:24px;padding-top:12px;color:var(--muted);font-size:.84rem;line-height:1.26}
+.footer p{margin:.2em 0}
+
+@media(max-width:600px){
+  body{font-size:15px}.page{padding-top:16px}.content-card{padding:9px 11px}
+  th,td{padding:4px 6px;font-size:.83rem}
+}
+@media print{
+  :root,[data-theme="dark"]{
+    --bg:#fff;--glow:#fff;--panel:#fff;--soft:#f7f9fb;
+    --text:#111;--muted:#444;--line:#ddd;--accent:#075d70;
+    --code-bg:#f7f9fb;--code-text:#111;
+  }
+  body{background:#fff;color:#111}.topbar{display:none}
+  .highlight{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .callout,.content-card{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">🌙 Dark theme</button>
+  </div>
+
+  <header>
+    <div class="eyebrow">Appendix · Platform Rationale</div>
+    <h1>Why Grafana, and Not the Elastic Stack?</h1>
+    <p class="subtitle">A companion note to the <em>Active Directory Monitoring using Grafana</em> lab guide, explaining the engineering reasoning behind choosing Grafana Cloud Loki over an Elastic Stack (ELK) deployment for Domain Controller Security log collection.</p>
+    <div class="meta">Companion to: <strong>Active Directory Monitoring using Grafana</strong> &nbsp;·&nbsp; Author: <strong>San Lynn AUNG</strong> &nbsp;·&nbsp; Instructor: <strong>Dr Patrick the Matrix</strong></div>
+  </header>
+
+  <article>
+    <p>This is the question any reviewer will silently ask when they see "Grafana" in the title. The honest answer is that <span class="highlight hl-yellow">neither stack is universally better</span>; they're built on opposite philosophies about what a log platform should optimise for. This lab happens to sit in the zone where Grafana's trade-offs are close to ideal.</p>
+
+    <!-- 1 -->
+    <h2>1. The Core Architectural Divide: Index Everything vs. Index Almost Nothing</h2>
+    <p>Elasticsearch indexes <strong>every word in every log line</strong>, making it a full-text search engine that can find any string across millions of events in milliseconds. That's genuinely powerful — but it's also why it's resource-hungry: every GB of raw logs can balloon to 2–3 GB on disk after indexing.</p>
+    <p>Loki, by contrast, indexes <strong>only the metadata labels</strong> attached to log streams (like <code>computer</code>, <code>job</code>, <code>app</code>) and stores the raw log lines as compressed chunks in cheap object storage such as S3. You filter by labels first, then optionally run line filters (grep-style) on the matching streams. This is why Loki's storage cost is often <span class="highlight hl-green">1/10th to 1/20th</span> of Elasticsearch's for comparable volumes.</p>
+    <p>For the AD Security log use case, this distinction matters less than in a general application-logging scenario. The lab already <strong>filters by <code>computer = &lt;DC-FQDN&gt;</code></strong> — a label filter — before it cares about anything else. It isn't running arbitrary full-text queries across all Windows logs in an organisation. Loki's label-first model is a natural fit for that access pattern, which is why the lab feels frictionless.</p>
+
+    <!-- 2 -->
+    <h2>2. Cost and Resource Footprint</h2>
+    <p>The financial difference is stark. A published comparison using 100 GB/day ingestion for 30 days shows:</p>
+
+    <table>
+      <thead><tr><th></th><th>Loki + Grafana</th><th>Elasticsearch</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Monthly storage</strong></td><td>~$60 (S3 at ~$0.02/GB)</td><td>~$300 (SSD at ~$0.10/GB)</td></tr>
+        <tr><td><strong>Annual TCO</strong></td><td>~$2,500</td><td>~$10,800</td></tr>
+      </tbody>
+    </table>
+
+    <p>Elasticsearch also demands a <strong>minimum of three nodes</strong>, each with <strong>64 GB of RAM</strong> and multiple TB of SSD for a production cluster. Loki can run on far lighter hardware because it delegates storage to object storage and only maintains a small index. A comparative study concluded that Loki uses <strong>less CPU and memory</strong> than the ELK stack, though it also has <strong>fewer features</strong>.</p>
+    <p>This is the single biggest reason teams move from ELK to Loki for high-volume log ingestion: the <span class="highlight hl-blue">operational bill</span> — both cloud spend and the human cost of capacity planning — is dramatically lower.</p>
+
+    <!-- 3 -->
+    <h2>3. Operational Complexity</h2>
+    <p>The ELK stack has <strong>four independent components</strong> (Elasticsearch, Logstash, Kibana, plus a collector such as Beats or Elastic Agent) that must be tuned, scaled, and secured separately. Scaling requires <strong>shard management, index lifecycle policies, and careful capacity planning</strong>. It's mature and well-understood, but it's a platform you <em>operate</em>.</p>
+    <p>Loki + Grafana is comparatively <strong>simpler to operate</strong> — fewer moving parts, no shard tuning, no index lifecycle gymnastics for the common case. That simplicity is a direct trade-off: you give up the flexibility of arbitrary full-text search and the deep field-level analytics that Kibana and Elasticsearch provide.</p>
+
+    <!-- 4 -->
+    <h2>4. Agent Management: Alloy/Fleet vs. Elastic Agent/Fleet</h2>
+    <p>The lab specifically uses <strong>Grafana Alloy managed by Fleet Management</strong> to push pipeline config from the cloud. Elastic has an equivalent: <strong>Elastic Agent</strong>, a unified agent managed centrally via <strong>Fleet in Kibana</strong> that replaced the old family of separate Beats agents (Filebeat, Winlogbeat, Metricbeat, and so on). Both solve the same problem — remote configuration of collectors without SSH-ing into every host.</p>
+    <p>The difference is <strong>ecosystem gravity</strong>. Elastic Agent is deeply optimised for the Elastic Stack: its lifecycle management and policy model are more mature within that ecosystem. Grafana Alloy is an <strong>OpenTelemetry Collector distribution</strong> with built-in Prometheus, Loki, and Tempo pipelines. That makes it more <span class="highlight hl-green">vendor-neutral by design</span> — you could point Alloy at a non-Grafana backend if you wanted to. If an organisation has already invested in Prometheus metrics and Grafana dashboards, Alloy/Fleet is the natural continuation. If it's already standardised on Elastic for search and security analytics, Elastic Agent/Fleet is the path of least resistance.</p>
+
+    <!-- 5 -->
+    <h2>5. When Would Elastic Actually Be the Better Choice?</h2>
+    <p>If the lab had required <strong>full-text search across all event data</strong> — for example, hunting for a specific IP address, a suspicious command-line fragment, or a string buried inside unstructured log content — Elasticsearch's inverted index would be the right tool. Similarly, if it needed <strong>deep field-level aggregation and security analytics</strong> (correlation rules, anomaly detection across structured fields), Kibana and Elasticsearch's aggregation framework are more capable.</p>
+    <p>Loki's label-first model becomes a liability when queries are inherently <strong>high-cardinality</strong>: labelling every unique user IP or every unique process ID would create thousands of log streams and slow the system dramatically. That's why Loki is best suited to <span class="highlight hl-blue">label-based filtering on relatively low-cardinality dimensions</span> — exactly the <code>computer</code> and <code>event_id</code> filters the lab uses.</p>
+
+    <!-- 6 -->
+    <h2>6. The Verdict for This Lab</h2>
+    <p>The AD monitoring lab is close to a <strong>best-case scenario for Grafana + Loki</strong>:</p>
+    <ul>
+      <li><strong>Low query complexity</strong> — label filter, line contains <code>failed</code>, JSON extraction.</li>
+      <li><strong>Cost sensitivity</strong> — a lab or a small security team doesn't want to run a three-node Elasticsearch cluster.</li>
+      <li><strong>Existing Grafana familiarity</strong> — dashboards, Explore, and alerting all in one UI.</li>
+      <li><strong>Remote configuration</strong> — Fleet Management is a real operational win for Windows collectors.</li>
+    </ul>
+    <p>The guide's choice isn't arbitrary — it reflects a coherent philosophy: <span class="highlight hl-green">use a cheap, label-indexed log store when the access pattern is label-driven, and invest effort in the dashboard and alerting layer instead of cluster operations</span>. That's a defensible engineering decision, and the fact that the guide walks through it cleanly makes it more credible, not less.</p>
+
+    <div class="callout tip">
+      <p>💡 <strong>Summary:</strong> Grafana Loki wins here on cost, operational simplicity, and fit to a label-first access pattern. The Elastic Stack would win on full-text search depth and field-level analytics — which this lab doesn't need. Neither choice is "wrong"; they optimise for different questions.</p>
+    </div>
+  </article>
+
+  <footer class="footer">
+    <strong>San Lynn AUNG</strong> &nbsp;·&nbsp; Instructor: <strong>Dr Patrick the Matrix</strong>
+    <p>Appendix — Platform Rationale for <em>Active Directory Monitoring using Grafana</em>.</p>
+    <div class="tags">
+      <span class="tag">Appendix</span><span class="tag">Grafana Loki</span><span class="tag">Elastic Stack</span><span class="tag">Observability</span><span class="tag">Log Architecture</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById("themeToggle");
+  const key = "technical-portfolio-theme";
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (error) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  function setTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    const dark = theme === "dark";
+    button.textContent = dark ? "☀️ Light theme" : "🌙 Dark theme";
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.setAttribute("aria-pressed", String(dark));
+    try { localStorage.setItem(key, theme); } catch (error) {}
+  }
+
+  setTheme(saved || (prefersDark ? "dark" : "light"));
+  button.addEventListener("click", () => {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+})();
+</script>
+</body>
+</html>
