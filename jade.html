@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A reflective essay on extraction, hidden value, premature judgment, and the difference between being depleted and being worthless.">
+<title>Bagasse and Jade: On Being Mistaken for What You Are Not</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fdfbf7;
+  --surface:#ffffff;
+  --surface-2:#f4eee3;
+  --ink:#1a1e23;
+  --body:#2e343d;
+  --muted:#6b7280;
+  --line:#e8ddd0;
+  --accent:#0a7a6f;
+  --accent-2:#a06a1f;
+  --callout:#eef7f5;
+  --callout-line:#a8d9d1;
+  --quote:#f7f2e9;
+  --shadow:0 14px 36px rgba(30,35,45,.07);
+  --nav:rgba(253,251,247,.92);
+  --font-serif:"Newsreader", Georgia, "Times New Roman", serif;
+  --font-display:"Fraunces", Georgia, serif;
+  --font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body:var(--font-serif);
+  --base-size:19px;
+  --leading:1.92;
+}
+html.dark{
+  color-scheme:dark;
+  --bg:#121418;
+  --surface:#1a1e24;
+  --surface-2:#22272f;
+  --ink:#f0ede6;
+  --body:#d1d5db;
+  --muted:#9aa3ad;
+  --line:#2e333b;
+  --accent:#6fd8c8;
+  --accent-2:#e6b46d;
+  --callout:#162a29;
+  --callout-line:#2a5a54;
+  --quote:#1e2128;
+  --shadow:0 14px 38px rgba(0,0,0,.28);
+  --nav:rgba(18,20,24,.92);
+}
+html.sans-mode{ --font-body:var(--font-sans); }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{
+  margin:0;background:var(--bg);color:var(--body);
+  font-family:var(--font-body);
+  font-size:var(--base-size);
+  line-height:var(--leading);
+  font-optical-sizing:auto;
+  font-kerning:normal;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s,color .25s,font-family .2s;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible, button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+button{font:inherit}
+.topbar{position:sticky;top:0;z-index:20;background:var(--nav);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1180px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--font-sans);font-size:.78rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tool-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 11px;border-radius:999px;cursor:pointer;font-family:var(--font-sans);font-size:.82rem;font-weight:600}
+.tool-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tool-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.reading-hint{font-family:var(--font-sans);font-size:.78rem;color:var(--muted)}
+.hero{max-width:1180px;margin:48px auto 32px;padding:0 24px}
+.kicker{display:inline-flex;align-items:center;gap:9px;color:var(--accent);font-family:var(--font-sans);font-size:.73rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.kicker:before{content:"";width:27px;height:2px;background:var(--accent)}
+h1{max-width:860px;margin:18px 0 16px;color:var(--ink);font-family:var(--font-display);font-size:clamp(2.4rem,5.2vw,4.3rem);line-height:1.04;letter-spacing:-.02em;font-weight:600}
+.subtitle{max-width:720px;font-size:1.28rem;line-height:1.65;color:var(--muted);font-weight:400}
+.meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:22px;color:var(--muted);font-family:var(--font-sans);font-size:.83rem}
+.meta span + span:before{content:"•";margin-right:18px;color:var(--accent-2)}
+.hero-art{margin-top:36px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,var(--surface-2),var(--surface));overflow:hidden;box-shadow:var(--shadow)}
+.hero-art svg{display:block;width:100%;height:auto;max-height:320px}
+.art-label{font:700 12px var(--font-sans);letter-spacing:1.7px;fill:var(--muted)}
+.content-grid{max-width:1180px;margin:0 auto 90px;padding:0 24px;display:grid;grid-template-columns:minmax(0,68ch) 270px;gap:64px;align-items:start;justify-content:center}
+article{min-width:0;max-width:68ch}
+article p{margin:0 0 1.35em;hyphens:auto;hanging-punctuation:first}
+article p.lead{font-size:1.18em;line-height:1.82;color:var(--ink)}
+article p.lead::first-letter{font-family:var(--font-display);font-size:3.2em;float:left;line-height:.82;padding-right:.12em;padding-top:.05em;color:var(--accent);font-weight:600}
+article h2{margin:2.6em 0 .7em;color:var(--ink);font-family:var(--font-display);font-size:1.85rem;line-height:1.18;letter-spacing:-.015em;font-weight:600}
+article h3{margin:2em 0 .5em;color:var(--ink);font-family:var(--font-display);font-size:1.25rem}
+strong{color:var(--ink);font-weight:600}
+em{color:var(--ink)}
+blockquote{margin:1.8em 0;padding:20px 24px;border-left:3px solid var(--accent);background:var(--quote);border-radius:0 12px 12px 0;color:var(--ink);font-size:1.06em;line-height:1.75}
+.callout{margin:2em 0;padding:20px 23px;background:var(--callout);border:1px solid var(--callout-line);border-radius:14px}
+.callout strong{display:block;margin-bottom:6px;color:var(--accent);font-family:var(--font-sans);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+ol{padding-left:1.35rem}
+li{padding-left:.35rem;margin:.7em 0}
+.closing{margin-top:2.2em;padding-top:1.5em;border-top:1px solid var(--line);font-size:1.08em;color:var(--ink)}
+aside{position:sticky;top:96px}
+.toc-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.toc-title{display:flex;align-items:center;justify-content:space-between;color:var(--ink);font-family:var(--font-sans);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.toc-list{list-style:none;padding:0;margin:0}
+.toc-list li{margin:0;padding:0}
+.toc-list a{display:block;padding:7px 9px;border-radius:7px;color:var(--muted);font-family:var(--font-sans);font-size:.83rem;line-height:1.45}
+.toc-list a:hover,.toc-list a.active{background:var(--surface-2);color:var(--accent);text-decoration:none}
+.note{margin-top:14px;color:var(--muted);font-family:var(--font-sans);font-size:.76rem;line-height:1.55}
+.type-note{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-family:var(--font-sans);font-size:.76rem;line-height:1.6}
+.footer{border-top:1px solid var(--line);padding:28px 24px;text-align:center;color:var(--muted);font-family:var(--font-sans);font-size:.8rem}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:40}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr;gap:28px}.content-grid aside{position:static;grid-row:1}.toc-card{padding:14px}.toc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}.note,.type-note{display:none}}
+@media(max-width:560px){.topbar-inner{padding:10px 16px}.hero{margin-top:34px;padding:0 18px}.content-grid{padding:0 18px}.meta{gap:7px 10px}.meta span + span:before{margin-right:10px}.toc-list{grid-template-columns:1fr 1fr}article h2{font-size:1.5rem}.hero-art{margin-top:25px}body{--base-size:18px}.reading-hint{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto !important;transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<nav class="topbar" aria-label="Page tools">
+  <div class="topbar-inner">
+    <div class="brand">Field Notes · Essays</div>
+    <div class="actions" aria-label="Reading settings">
+      <span class="reading-hint">Reading settings:</span>
+      <button class="tool-btn" id="decreaseBtn" type="button" aria-label="Decrease text size">A−</button>
+      <button class="tool-btn" id="increaseBtn" type="button" aria-label="Increase text size">A+</button>
+      <button class="tool-btn" id="fontBtn" type="button" aria-pressed="false" aria-label="Toggle serif or sans-serif">Serif · Sans</button>
+      <button class="tool-btn" id="themeBtn" type="button" aria-label="Toggle colour theme">Dark mode</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="kicker">Reflection · Human value · Extraction</div>
+  <h1>Bagasse and Jade: On Identity Beyond Appearance</h1>
+  <p class="subtitle">On what extraction leaves behind, what remains concealed, and the danger of deciding a thing's worth by looking only at its surface.</p>
+  <div class="meta">
+    <span>Reflective essay</span>
+    <span>Approx. 8 min read</span>
+    <span>Refined edition · Serif reading type</span>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 1100 300" role="img" aria-label="Abstract illustration contrasting fibrous bagasse and a rough jadeite boulder">
+      <rect x="0" y="0" width="1100" height="300" fill="transparent"/>
+      <g opacity="0.95"><path d="M70 210 C180 90 300 250 430 130 C520 60 620 220 740 150" fill="none" stroke="#b77935" stroke-width="2" stroke-dasharray="3 6"/><circle cx="180" cy="170" r="62" fill="#e8ddd0"/><circle cx="180" cy="170" r="62" fill="none" stroke="#a06a1f" stroke-width="1.5"/><text x="180" y="250" text-anchor="middle" class="art-label">BAGASSE · WHAT EXTRACTION LEAVES</text></g>
+      <g><path d="M720 210 C820 100 930 220 1020 140" fill="none" stroke="#087f78" stroke-width="2"/><circle cx="900" cy="165" r="66" fill="#d9ece8"/><path d="M860 150 L900 115 L940 160 L910 200 L870 190 Z" fill="#0a7a6f" opacity=".85"/><text x="900" y="252" text-anchor="middle" class="art-label">JADEITE · WHAT THE SURFACE CONCEALS</text></g>
+    </svg>
+  </div>
+</header>
+
+<div class="content-grid">
+<main>
+<article>
+  <p class="lead">Walk through any sugarcane mill at the end of the season and you will find mountains of it: pale, dry, fibrous, and apparently spent. Bagasse. It is what remains after the rollers have pressed the cane and the sweet juice has been drawn off to be boiled, crystallised and sold. It is burned for fuel, pressed into paper, or left to decompose. It is a by-product, but not necessarily a useless one.</p>
+
+  <p>We say a village has been left like bagasse when its wealth was carted away and its people forgotten. We say a scholar feels like bagasse when others harvested the value of their ideas and then discarded the person who produced them. An empire squeezes its colonies like cane, and what remains is expected to make do with the residue.</p>
+
+  <p>The image works because it is not merely about leftovers. It is about <strong>extraction</strong>: the deliberate pressing of someone's substance until those who benefit decide that there is nothing more worth taking. Yet even bagasse can have value in another process. It may be waste to one system and a resource to another. That detail matters. What is discarded is not always worthless; sometimes its value is simply inconvenient to the people who have finished using it.</p>
+
+  <p>Anyone who has experienced burnout, a manipulative relationship, or a workplace that took everything and returned little more than a pat on the shoulder may recognise the feeling. You are still standing. You still look like yourself. But you are dry, and the circumstances that left you that way may have more to do with extraction than inadequacy.</p>
+
+  <h2 id="ugly-rock">The Ugly Rock</h2>
+  <p>In the jade markets of northern Myanmar, rough jadeite boulders can look like almost nothing: weathered, grey-brown, scarred by rain and river. Pick one up and you might mistake it for an ordinary stone. Yet certain pieces may contain material capable of becoming Imperial Green jadeite, among the most coveted forms of jade.</p>
+
+  <p>Its finest expression is prized for a vivid, saturated green, fine texture and a translucency that seems to hold light within the stone. But the rough exterior offers few guarantees. The outer skin may conceal valuable material, ordinary jadeite, fractures, uneven colour, or something commercially disappointing. A small cut or window can offer a glimpse, but even that may mislead: a patch of colour at the surface does not establish the quality or continuity of the interior.</p>
+
+  <p>Whether a rough stone contains exceptional jadeite requires skilled assessment. Colour, translucency, texture, structural integrity, the distribution of the material and the likely yield all matter. No amount of wishful staring can turn an ordinary boulder into Imperial Green.</p>
+
+  <p>And the market itself is not innocent. Jadeite mining in this region has long been tied to dangerous labour, scarred landscapes, and disputes over who profits from what is taken from the ground. Even the search for hidden value can be another form of extraction. That matters, because it reminds us that appraisal itself is never neutral.</p>
+
+  <p>So here is a stone that appears unremarkable and may be extraordinarily valuable, beside a fibrous by-product that appears spent but may still serve another purpose. Their resemblance is superficial; their histories are different. One may conceal what has not yet been recognised. The other bears the trace of a process that has already taken something from it.</p>
+
+  <h2 id="surface">The Danger of Reading the Surface</h2>
+  <p>We make the mistake in both directions, and the consequences are serious.</p>
+
+  <p>First, we read <em>ourselves</em> as bagasse. After a difficult season, a layoff, a betrayal, or years of giving too much, we examine our own weathered exterior and conclude that nothing of value remains. The skin is rough, so surely the whole stone must be rubble. But exhaustion is not the same as emptiness. Being depleted is a condition. Being worthless is a verdict, and tired people can be painfully quick to deliver that verdict against themselves.</p>
+
+  <p>Second, we read <em>other people</em> by their crust. We overlook the quiet colleague, the late bloomer, the person whose life has not yet been polished into something impressive. We mistake confidence for competence, polish for substance, visibility for value. The rough exterior may tell us something about a person's circumstances; it rarely tells us everything about their capacity or character.</p>
+
+  <div class="callout"><strong>A distinction worth keeping</strong>A person's present condition is not a complete account of their history, their capabilities, or their human worth. Depletion may need care and repair; it should not be mistaken for a final verdict.</div>
+
+  <h2 id="institutions">When Institutions Mistake Their Own Damage for Someone Else's Failure</h2>
+  <p>The metaphor also belongs in the workplace, and in any institution that depends on people while neglecting the conditions that allow them to do good work.</p>
+
+  <p>Consider a teacher in her third year. She arrives early, stays late to mark, covers for absent colleagues, and absorbs the emotional weight of thirty young lives a day. When she finally burns out and asks for a lighter timetable, she is told she needs to build resilience. No one asks whether the timetable was sustainable in the first place. Her exhaustion is treated as a personal flaw, not as evidence of a system that took more than it replenished.</p>
+
+  <p>An organisation may draw repeatedly on an employee's expertise, initiative and emotional labour without investing in development, recognition or sustainable workloads. When that person becomes disengaged, exhausted or eventually leaves, the organisation may describe the outcome as a failure of attitude or resilience. It may never examine the arrangement that produced the depletion.</p>
+
+  <p>This is an especially convenient form of misjudgment: the institution benefits from the extraction, then treats the consequences as evidence of an individual's shortcomings. The person is labelled underperforming; the system that consumed their capacity escapes scrutiny.</p>
+
+  <p>How often do institutions mistake the consequences of their own failures for deficiencies in the people working within them? And how many valuable contributions are lost because leadership knows how to extract performance but has forgotten how to preserve, recognise and nurture the people who make it possible?</p>
+
+  <h2 id="difference">What Separates the Two</h2>
+  <p>The metaphors are not interchangeable, and the difference matters. Bagasse is a material left after a process of extraction. Jadeite's potential value, by contrast, may remain concealed because it has not yet been properly examined. One carries the evidence of what a process has taken; the other reminds us that an exterior can be an incomplete guide to what lies within.</p>
+
+  <p>Much of what feels like bagasse in human life may be a mixture of both conditions. Something may genuinely have been taken: confidence, opportunity, health, time, or trust. At the same time, abilities and possibilities may remain that exhaustion has made difficult to see. Recovery is not always a matter of uncovering something that was perfectly intact. Sometimes it means rebuilding what was damaged, changing the conditions that caused the damage, and deciding what should no longer be given away.</p>
+
+  <p>And we should resist another tempting conclusion: that everyone must secretly be a flawless gemstone. Some stones reveal cloudy interiors and fractures. Some are ordinary. Some are valuable for reasons that have nothing to do with rarity. The human analogy has limits, and it should. A person's dignity does not depend on whether an assessment reveals exceptional talent, hidden brilliance or marketable potential.</p>
+
+  <p>Rest, a trusted conversation, a good mentor, counselling, or a change of environment may help someone recover perspective and recognise possibilities. These are not instruments for certifying a person's worth. They are ways of creating the conditions in which someone can understand what has happened, what remains, and what they might choose to build next.</p>
+
+  <h2 id="test">A More Honest Test</h2>
+  <p>If you are feeling like bagasse, perhaps ask yourself:</p>
+  <ol>
+    <li><strong>Who is doing the judging?</strong> A workplace or relationship that benefited from your exhaustion may not be a fair authority on your worth or your future. Start here, because a biased judge will distort every other answer.</li>
+    <li><strong>What has been taken from me, what remains, and what can still be rebuilt?</strong> Recovery may involve rest, but it may also require boundaries, support or a different environment.</li>
+    <li><strong>Have I had the chance to see my situation clearly?</strong> Not through the verdict of my worst night, but with time, honest reflection and support from people who can listen without exploiting my vulnerability.</li>
+  </ol>
+
+  <p>And if you are tempted to dismiss someone else as spent, remember the boulder at the market. The exterior is not the whole story. But also remember that a person is not a commodity waiting to be appraised. Offer curiosity before judgment, and care without demanding proof of hidden brilliance.</p>
+
+  <h2 id="closing">Beneath the Skin</h2>
+  <p class="closing">Perhaps the greatest mistake is believing that everything which appears diminished has lost its value, or that everything which remains concealed must eventually prove extraordinary. Bagasse reminds us of what extraction leaves behind; jade reminds us of how little the surface can reveal. Between the two lies a question worth asking of ourselves and others: have we genuinely lost something, or have we simply been judged by those who never took the time to understand what they were looking at?</p>
+
+  <p class="closing">And perhaps, more importantly, why should anyone have to prove they are precious before they deserve to be treated with care?</p>
+</article>
+</main>
+
+<aside aria-label="Article navigation">
+  <div class="toc-card">
+    <div class="toc-title">In this essay <span aria-hidden="true">↘</span></div>
+    <ul class="toc-list" id="tocList">
+      <li><a class="toc-link" href="#ugly-rock">The Ugly Rock</a></li>
+      <li><a class="toc-link" href="#surface">The Danger of Reading the Surface</a></li>
+      <li><a class="toc-link" href="#institutions">Institutions and Extraction</a></li>
+      <li><a class="toc-link" href="#difference">What Separates the Two</a></li>
+      <li><a class="toc-link" href="#test">A More Honest Test</a></li>
+      <li><a class="toc-link" href="#closing">Beneath the Skin</a></li>
+    </ul>
+    <p class="note">A reflective essay about depletion, concealed potential, institutional responsibility and the limits of judging by appearances.</p>
+    <div class="type-note"><strong style="color:var(--ink)">Why this type?</strong><br>Body set in Newsreader, a serif designed for long reading. Headings in Fraunces for editorial warmth. Measure kept to about 68 characters, leading at 1.92, size adjustable with A− / A+. Use Serif · Sans to switch if you prefer a cleaner sans for screen reading.</div>
+  </div>
+</aside>
+</div>
+
+<footer class="footer">Bagasse and Jade · A reflective essay on value, extraction and human dignity · Refined edition</footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  const fontBtn = document.getElementById('fontBtn');
+  const inc = document.getElementById('increaseBtn');
+  const dec = document.getElementById('decreaseBtn');
+  let size = 19;
+  function applySize(){
+    document.body.style.setProperty('--base-size', size + 'px');
+  }
+  inc.addEventListener('click', () => { size = Math.min(24, size + 1); applySize(); });
+  dec.addEventListener('click', () => { size = Math.max(16, size - 1); applySize(); });
+  fontBtn.addEventListener('click', () => {
+    const sans = root.classList.toggle('sans-mode');
+    fontBtn.setAttribute('aria-pressed', String(sans));
+    fontBtn.textContent = sans ? 'Sans · Serif' : 'Serif · Sans';
+  });
+  themeBtn.addEventListener('click', () => {
+    const dark = root.classList.toggle('dark');
+    themeBtn.textContent = dark ? 'Light mode' : 'Dark mode';
+  });
+  const progress = document.getElementById('progress');
+  const tocLinks = [...document.querySelectorAll('.toc-link')];
+  const targets = tocLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function updateReadingPosition() {
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0) + '%';
+    let current = targets[0];
+    for (const section of targets) {
+      if (section.getBoundingClientRect().top < 150) current = section;
+    }
+    tocLinks.forEach(link => link.classList.toggle('active', current && link.getAttribute('href') === '#' + current.id));
+  }
+  window.addEventListener('scroll', updateReadingPosition, {passive:true});
+  window.addEventListener('resize', updateReadingPosition);
+  updateReadingPosition();
+})();
+</script>
+</body>
+</html>
