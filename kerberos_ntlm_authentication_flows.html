@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kerberos &amp; NTLM Authentication Flows</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      color: #0f172a;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    html.dark body {
+      background-color: #0f172a;
+      background-image: radial-gradient(#1e293b 1.15px, transparent 1.15px);
+      color: #f8fafc;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .diagram-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .diagram-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .diagram-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    html.dark .diagram-scroll::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .diagram-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    html.dark .diagram-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    .entity-card {
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+    .entity-card.dimmed {
+      opacity: 0.45;
+    }
+    .entity-card.active-lime {
+      opacity: 1;
+      filter: drop-shadow(0 10px 16px rgba(132, 204, 22, 0.28));
+    }
+    .entity-card.active-amber {
+      opacity: 1;
+      filter: drop-shadow(0 10px 16px rgba(234, 179, 8, 0.32));
+    }
+
+    .flow-step-group {
+      cursor: pointer;
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+    .flow-step-group.dimmed {
+      opacity: 0.24;
+      filter: grayscale(35%);
+    }
+    .flow-step-group.active {
+      opacity: 1;
+    }
+
+    @keyframes dashMove {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+    .dashed-animate {
+      animation: dashMove 1s linear infinite;
+    }
+
+    .event-badge {
+      transition: transform 0.2s ease, filter 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .flow-step-group:hover .event-badge,
+    .flow-step-group.active .event-badge {
+      transform: scale(1.06);
+      filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.35));
+    }
+
+    .svg-label-pill {
+      fill: #ffffff;
+      transition: fill 0.25s ease;
+    }
+    html.dark .svg-label-pill {
+      fill: #1e293b;
+    }
+
+    .session-box-bg {
+      fill: #fffbeb;
+      fill-opacity: 0.8;
+      transition: fill 0.25s ease, fill-opacity 0.25s ease;
+    }
+    html.dark .session-box-bg {
+      fill: #451a03;
+      fill-opacity: 0.42;
+    }
+
+    @keyframes sessionPulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(234, 179, 8, 0)); }
+      50% { filter: drop-shadow(0 0 12px rgba(234, 179, 8, 0.55)); }
+    }
+    .session-pulse {
+      animation: sessionPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes packetHalo {
+      0%, 100% { r: 10; opacity: 0.4; }
+      50% { r: 16; opacity: 0.12; }
+    }
+    .packet-halo {
+      animation: packetHalo 1.2s ease-in-out infinite;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-6 px-4 sm:px-6 lg:px-8">
+
+  <div class="w-full max-w-6xl space-y-6">
+
+    <!-- Header -->
+    <header class="relative text-center space-y-3">
+      <div class="flex justify-end sm:absolute sm:right-0 sm:top-0">
+        <button
+          id="btn-theme"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer shadow-xs"
+          aria-label="Toggle dark or light theme"
+        >
+          <svg id="theme-icon-moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <svg id="theme-icon-sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <span id="theme-label">Dark</span>
+        </button>
+      </div>
+
+      <h1 id="main-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight" style="color: #84cc16;">
+        Kerberos Authentication Flow
+      </h1>
+      <p id="main-subtitle" class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+        Interactive visualization of Active Directory authentication flows and Windows Security Event IDs. Switch between Kerberos, NTLM, or Side-by-Side Comparison.
+      </p>
+
+      <!-- Mode Switcher -->
+      <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs" role="tablist" aria-label="Authentication flow mode">
+        <button id="mode-kerberos" type="button" role="tab" aria-selected="true" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#84cc16] text-slate-900 shadow-xs">
+          Kerberos Flow
+        </button>
+        <button id="mode-ntlm" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+          NTLM Flow
+        </button>
+        <button id="mode-compare" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+          Side-by-Side Comparison
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Visualization Card -->
+    <main class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg shadow-slate-200/70 dark:shadow-black/30 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden transition-colors">
+
+      <!-- Quick Step Pills Toolbar -->
+      <div class="bg-slate-50/90 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-700/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" id="step-pills" role="tablist" aria-label="Authentication steps"></div>
+        <button
+          id="btn-show-all"
+          type="button"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+        >
+          Overview All
+        </button>
+      </div>
+
+      <!-- Diagrams Stage (Stacked in compare mode so both diagrams stay unclipped & readable) -->
+      <div id="diagrams-stage" class="grid grid-cols-1 gap-6 p-3 sm:p-6">
+
+        <!-- ==================== KERBEROS FLOW PANEL ==================== -->
+        <section id="kerberos-diagram-wrap" class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/35 p-3 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-lime-600 dark:text-lime-400">
+              Kerberos Authentication Flow (UDP/TCP 88)
+            </span>
+            <span class="text-xs font-mono-code text-slate-500 dark:text-slate-400">
+              WS (160) · DC (540) · Target (880)
+            </span>
+          </div>
+
+          <div class="diagram-scroll w-full">
+            <svg id="kerberos-svg" viewBox="0 0 1040 560" class="w-full min-w-[780px] h-auto select-none block" role="img" aria-label="Kerberos Authentication Flow Diagram">
+              <defs>
+                <filter id="krbGlowGreen" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <filter id="krbGlowAmber" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <marker id="krbArrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#84cc16" />
+                </marker>
+                <marker id="krbArrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#eab308" />
+                </marker>
+              </defs>
+
+              <!-- Subtle Vertical Anchor Guides -->
+              <line x1="160" y1="116" x2="160" y2="532" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+              <line x1="540" y1="116" x2="540" y2="412" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+              <line x1="880" y1="116" x2="880" y2="532" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+
+              <!-- Column 1: User Workstation (anchor X = 160) -->
+              <g id="krb-node-workstation" class="entity-card" transform="translate(62, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <circle cx="44" cy="40" r="16" fill="#1e293b" stroke="#84cc16" stroke-width="2" />
+                <circle cx="44" cy="36" r="5.5" fill="#f8fafc" />
+                <path d="M 33.5 50.5 C 36 44, 52 44, 54.5 50.5" fill="none" stroke="#f8fafc" stroke-width="2.8" stroke-linecap="round" />
+                <rect x="70" y="21" width="104" height="44" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" />
+                <rect x="79" y="30" width="42" height="4" rx="2" fill="#84cc16" />
+                <rect x="79" y="39" width="80" height="3.5" rx="1.7" fill="#64748b" />
+                <rect x="79" y="48" width="56" height="3.5" rx="1.7" fill="#38bdf8" />
+                <path d="M 63 67 L 181 67 L 175 76 L 69 76 Z" fill="#cbd5e1" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">User Workstation</text>
+              </g>
+
+              <!-- Column 2: Domain Controller (anchor X = 540) -->
+              <g id="krb-node-dc" class="entity-card" transform="translate(442, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <rect x="16" y="18" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="26" r="3" fill="#84cc16" />
+                <circle cx="38" cy="26" r="3" fill="#84cc16" />
+                <line x1="51" y1="26" x2="101" y2="26" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="16" y="38" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="46" r="3" fill="#38bdf8" />
+                <circle cx="38" cy="46" r="3" fill="#84cc16" />
+                <line x1="51" y1="46" x2="101" y2="46" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="16" y="58" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="66" r="3" fill="#eab308" />
+                <circle cx="38" cy="66" r="3" fill="#84cc16" />
+                <line x1="51" y1="66" x2="101" y2="66" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <!-- Shield Emblem -->
+                <path d="M 152 16 L 176 25 L 176 49 C 176 63 165 72 152 78 C 139 72 128 63 128 49 L 128 25 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.3" stroke-linejoin="round" />
+                <circle cx="152" cy="34" r="3.8" fill="#38bdf8" />
+                <line x1="152" y1="38" x2="152" y2="49" stroke="#38bdf8" stroke-width="2.2" />
+                <line x1="143" y1="49" x2="161" y2="49" stroke="#38bdf8" stroke-width="2.2" />
+                <circle cx="143" cy="55" r="3" fill="#84cc16" />
+                <circle cx="161" cy="55" r="3" fill="#84cc16" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">Domain Controller</text>
+              </g>
+
+              <!-- Column 3: Target Server (anchor X = 880) -->
+              <g id="krb-node-target" class="entity-card" transform="translate(782, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <rect x="24" y="18" width="148" height="20" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.3" />
+                <circle cx="38" cy="28" r="3.3" fill="#84cc16" />
+                <circle cx="50" cy="28" r="3.3" fill="#84cc16" />
+                <line x1="65" y1="28" x2="158" y2="28" stroke="#64748b" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M 56 46 C 56 43.2 58.2 41 61 41 L 84 41 L 90 47 L 135 47 C 137.8 47 140 49.2 140 52 L 140 72 C 140 74.8 137.8 77 135 77 L 61 77 C 58.2 77 56 74.8 56 72 Z" fill="#1e293b" stroke="#84cc16" stroke-width="2.1" stroke-linejoin="round" />
+                <line x1="70" y1="58" x2="126" y2="58" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
+                <line x1="70" y1="67" x2="106" y2="67" stroke="#84cc16" stroke-width="2.5" stroke-linecap="round" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">Target Server</text>
+              </g>
+
+              <!-- Step 1: TGT Request (4768) WS(160) -> DC(540) -->
+              <g id="krb-step-1" class="flow-step-group" data-flow="kerberos" data-step="1" tabindex="0" role="button" aria-label="Kerberos Step 1: TGT Request 4768">
+                <path id="krb-path-1" d="M 160,168 L 245,168 L 245,146 L 455,146 L 455,168 L 530,168" fill="none" stroke="#84cc16" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#krbArrowGreen)" />
+                <circle cx="160" cy="168" r="5.5" fill="#84cc16" />
+                <text x="350" y="136" text-anchor="middle" fill="#65a30d" font-weight="800" font-size="15">1. TGT Request</text>
+                <g class="event-badge">
+                  <rect x="304" y="150" width="92" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1" />
+                  <text x="350" y="172" text-anchor="middle" fill="#a3e635" font-weight="700" font-size="14" class="font-mono-code">4768</text>
+                </g>
+              </g>
+
+              <!-- Step 2: TGT Issued DC(540) -> WS(160) -->
+              <g id="krb-step-2" class="flow-step-group" data-flow="kerberos" data-step="2" tabindex="0" role="button" aria-label="Kerberos Step 2: TGT Issued">
+                <path id="krb-path-2" d="M 540,224 L 455,224 L 455,248 L 245,248 L 245,224 L 170,224" fill="none" stroke="#eab308" stroke-width="2.8" stroke-dasharray="7 7" stroke-linejoin="round" marker-end="url(#krbArrowAmber)" />
+                <rect x="286" y="233" width="128" height="24" rx="6" class="svg-label-pill" />
+                <text x="350" y="250" text-anchor="middle" fill="#d97706" font-weight="800" font-size="15">2. TGT Issued</text>
+              </g>
+
+              <!-- Step 3: TGS Request (4769) WS(160) -> DC(540) -->
+              <g id="krb-step-3" class="flow-step-group" data-flow="kerberos" data-step="3" tabindex="0" role="button" aria-label="Kerberos Step 3: TGS Request 4769">
+                <path id="krb-path-3" d="M 160,316 L 530,316" fill="none" stroke="#84cc16" stroke-width="2.8" marker-end="url(#krbArrowGreen)" />
+                <circle cx="160" cy="316" r="5.5" fill="#84cc16" />
+                <text x="350" y="294" text-anchor="middle" fill="#65a30d" font-weight="800" font-size="15">3. TGS Request</text>
+                <g class="event-badge">
+                  <rect x="304" y="299" width="92" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1" />
+                  <text x="350" y="321" text-anchor="middle" fill="#a3e635" font-weight="700" font-size="14" class="font-mono-code">4769</text>
+                </g>
+              </g>
+
+              <!-- Step 4: TGS Issued DC(540) -> WS(160) -->
+              <g id="krb-step-4" class="flow-step-group" data-flow="kerberos" data-step="4" tabindex="0" role="button" aria-label="Kerberos Step 4: TGS Issued">
+                <path id="krb-path-4" d="M 540,116 L 540,384 L 170,384" fill="none" stroke="#eab308" stroke-width="2.8" stroke-dasharray="7 7" stroke-linejoin="round" marker-end="url(#krbArrowAmber)" />
+                <rect x="286" y="370" width="128" height="24" rx="6" class="svg-label-pill" />
+                <text x="350" y="387" text-anchor="middle" fill="#d97706" font-weight="800" font-size="15">4. TGS Issued</text>
+              </g>
+
+              <!-- Step 5: Present Service Ticket (4624) WS(160) -> Target(880) -->
+              <g id="krb-step-5" class="flow-step-group" data-flow="kerberos" data-step="5" tabindex="0" role="button" aria-label="Kerberos Step 5: Present Service Ticket 4624">
+                <path id="krb-path-5" d="M 160,384 L 160,510 L 880,510 L 880,126" fill="none" stroke="#84cc16" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#krbArrowGreen)" />
+                <text x="520" y="482" text-anchor="middle" fill="#65a30d" font-weight="800" font-size="15">5. Present Service Ticket</text>
+                <g class="event-badge">
+                  <rect x="474" y="493" width="92" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1" />
+                  <text x="520" y="515" text-anchor="middle" fill="#a3e635" font-weight="700" font-size="14" class="font-mono-code">4624</text>
+                </g>
+              </g>
+
+              <!-- Mini Endpoint Badges -->
+              <g font-size="10" font-weight="800" class="font-mono-code">
+                <rect x="139" y="122" width="42" height="18" rx="4" fill="#1e293b" stroke="#84cc16" stroke-width="1" />
+                <text x="160" y="135" text-anchor="middle" fill="#a3e635">WS</text>
+                <rect x="519" y="122" width="42" height="18" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1" />
+                <text x="540" y="135" text-anchor="middle" fill="#38bdf8">DC</text>
+                <rect x="854" y="122" width="52" height="18" rx="4" fill="#1e293b" stroke="#84cc16" stroke-width="1" />
+                <text x="880" y="135" text-anchor="middle" fill="#a3e635">SRV</text>
+              </g>
+
+              <!-- Animated Packet Dot -->
+              <g id="krb-packet-layer" class="pointer-events-none" style="display: none;">
+                <circle id="krb-packet-halo" cx="0" cy="0" r="12" fill="#84cc16" opacity="0.35" class="packet-halo" />
+                <circle id="krb-packet-dot" cx="0" cy="0" r="6" fill="#a3e635" stroke="#ffffff" stroke-width="2" />
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ==================== NTLM FLOW PANEL ==================== -->
+        <section id="ntlm-diagram-wrap" class="hidden rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/35 p-3 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-lime-600 dark:text-lime-400">
+              NTLM Authentication Flow (SMB 445 / Netlogon)
+            </span>
+            <span class="text-xs font-mono-code text-slate-500 dark:text-slate-400">
+              WS (160) · Target (540) · DC (880)
+            </span>
+          </div>
+
+          <div class="diagram-scroll w-full">
+            <svg id="ntlm-svg" viewBox="0 0 1040 480" class="w-full min-w-[780px] h-auto select-none block" role="img" aria-label="NTLM Authentication Flow Diagram">
+              <defs>
+                <filter id="ntlmGlowGreen" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <filter id="ntlmGlowAmber" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <marker id="ntlmArrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#84cc16" />
+                </marker>
+                <marker id="ntlmArrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#eab308" />
+                </marker>
+              </defs>
+
+              <!-- Subtle Vertical Anchor Guides -->
+              <line x1="160" y1="116" x2="160" y2="250" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+              <line x1="540" y1="116" x2="540" y2="352" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+              <line x1="880" y1="116" x2="880" y2="290" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.55" />
+
+              <!-- Column 1: User Workstation (anchor X = 160) -->
+              <g id="ntlm-node-workstation" class="entity-card" transform="translate(62, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <circle cx="44" cy="40" r="16" fill="#1e293b" stroke="#84cc16" stroke-width="2" />
+                <circle cx="44" cy="36" r="5.5" fill="#f8fafc" />
+                <path d="M 33.5 50.5 C 36 44, 52 44, 54.5 50.5" fill="none" stroke="#f8fafc" stroke-width="2.8" stroke-linecap="round" />
+                <rect x="70" y="21" width="104" height="44" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" />
+                <rect x="79" y="30" width="42" height="4" rx="2" fill="#84cc16" />
+                <rect x="79" y="39" width="80" height="3.5" rx="1.7" fill="#64748b" />
+                <rect x="79" y="48" width="56" height="3.5" rx="1.7" fill="#38bdf8" />
+                <path d="M 63 67 L 181 67 L 175 76 L 69 76 Z" fill="#cbd5e1" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">User Workstation</text>
+              </g>
+
+              <!-- Column 2: Target Server (anchor X = 540) -->
+              <g id="ntlm-node-target" class="entity-card" transform="translate(442, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <rect x="24" y="18" width="148" height="20" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.3" />
+                <circle cx="38" cy="28" r="3.3" fill="#84cc16" />
+                <circle cx="50" cy="28" r="3.3" fill="#84cc16" />
+                <line x1="65" y1="28" x2="158" y2="28" stroke="#64748b" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M 56 46 C 56 43.2 58.2 41 61 41 L 84 41 L 90 47 L 135 47 C 137.8 47 140 49.2 140 52 L 140 72 C 140 74.8 137.8 77 135 77 L 61 77 C 58.2 77 56 74.8 56 72 Z" fill="#1e293b" stroke="#84cc16" stroke-width="2.1" stroke-linejoin="round" />
+                <line x1="70" y1="58" x2="126" y2="58" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
+                <line x1="70" y1="67" x2="106" y2="67" stroke="#84cc16" stroke-width="2.5" stroke-linecap="round" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">Target Server</text>
+              </g>
+
+              <!-- Column 3: Domain Controller (anchor X = 880) -->
+              <g id="ntlm-node-dc" class="entity-card" transform="translate(782, 10)">
+                <rect x="0" y="0" width="196" height="106" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.8" />
+                <rect x="16" y="18" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="26" r="3" fill="#84cc16" />
+                <circle cx="38" cy="26" r="3" fill="#84cc16" />
+                <line x1="51" y1="26" x2="101" y2="26" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="16" y="38" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="46" r="3" fill="#38bdf8" />
+                <circle cx="38" cy="46" r="3" fill="#84cc16" />
+                <line x1="51" y1="46" x2="101" y2="46" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="16" y="58" width="96" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                <circle cx="27" cy="66" r="3" fill="#eab308" />
+                <circle cx="38" cy="66" r="3" fill="#84cc16" />
+                <line x1="51" y1="66" x2="101" y2="66" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+                <!-- Shield Emblem -->
+                <path d="M 152 16 L 176 25 L 176 49 C 176 63 165 72 152 78 C 139 72 128 63 128 49 L 128 25 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.3" stroke-linejoin="round" />
+                <circle cx="152" cy="34" r="3.8" fill="#38bdf8" />
+                <line x1="152" y1="38" x2="152" y2="49" stroke="#38bdf8" stroke-width="2.2" />
+                <line x1="143" y1="49" x2="161" y2="49" stroke="#38bdf8" stroke-width="2.2" />
+                <circle cx="143" cy="55" r="3" fill="#84cc16" />
+                <circle cx="161" cy="55" r="3" fill="#84cc16" />
+                <text x="98" y="96" text-anchor="middle" fill="#a3e635" font-size="14" font-weight="800">Domain Controller</text>
+              </g>
+
+              <!-- Step 1: Connect to \\10.5.30.155\Shared WS(160) -> Target(540) -->
+              <g id="ntlm-step-1" class="flow-step-group" data-flow="ntlm" data-step="1" tabindex="0" role="button" aria-label="NTLM Step 1: Connect to share">
+                <path id="ntlm-path-1" d="M 160,116 L 160,224 L 530,224" fill="none" stroke="#84cc16" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#ntlmArrowGreen)" />
+                <circle cx="160" cy="224" r="5.5" fill="#84cc16" />
+                <text x="350" y="180" text-anchor="middle" fill="#65a30d" font-weight="800" font-size="15">1. Connect to</text>
+                <text x="350" y="204" text-anchor="middle" fill="#4d7c0f" font-weight="800" font-size="14" class="font-mono-code">\\10.5.30.155\Shared</text>
+              </g>
+
+              <!-- Step 2: Validate NTLM credentials (4776) Target(540) -> DC(880) -->
+              <g id="ntlm-step-2" class="flow-step-group" data-flow="ntlm" data-step="2" tabindex="0" role="button" aria-label="NTLM Step 2: Validate NTLM credentials 4776">
+                <path id="ntlm-path-2" d="M 540,204 L 870,204 L 870,126" fill="none" stroke="#84cc16" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#ntlmArrowGreen)" />
+                <text x="712" y="166" text-anchor="middle" fill="#65a30d" font-weight="800" font-size="15">2. Validate NTLM credentials</text>
+                <g class="event-badge">
+                  <rect x="666" y="185" width="92" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1" />
+                  <text x="712" y="207" text-anchor="middle" fill="#a3e635" font-weight="700" font-size="14" class="font-mono-code">4776</text>
+                </g>
+              </g>
+
+              <!-- Step 3: Validation result DC(880) -> Target(540) -->
+              <g id="ntlm-step-3" class="flow-step-group" data-flow="ntlm" data-step="3" tabindex="0" role="button" aria-label="NTLM Step 3: Validation result">
+                <path id="ntlm-path-3" d="M 880,116 L 880,276 L 550,276" fill="none" stroke="#eab308" stroke-width="2.8" stroke-dasharray="7 7" stroke-linejoin="round" marker-end="url(#ntlmArrowAmber)" />
+                <rect x="632" y="288" width="160" height="24" rx="6" class="svg-label-pill" />
+                <text x="712" y="305" text-anchor="middle" fill="#d97706" font-weight="800" font-size="15">3. Validation result</text>
+              </g>
+
+              <!-- Step 4: Session Created (4624) under Target(540) -->
+              <g id="ntlm-step-4" class="flow-step-group" data-flow="ntlm" data-step="4" tabindex="0" role="button" aria-label="NTLM Step 4: Session Created 4624">
+                <path id="ntlm-path-4" d="M 540,116 L 540,352" fill="none" stroke="#eab308" stroke-width="2.5" stroke-dasharray="5 5" />
+                <rect x="440" y="352" width="200" height="98" rx="14" class="session-box-bg" stroke="#eab308" stroke-width="2.5" stroke-dasharray="8 6" />
+                <text x="540" y="384" text-anchor="middle" fill="#d97706" font-weight="800" font-size="16">4. Session Created</text>
+                <g class="event-badge">
+                  <rect x="494" y="400" width="92" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1" />
+                  <text x="540" y="422" text-anchor="middle" fill="#facc15" font-weight="700" font-size="14" class="font-mono-code">4624</text>
+                </g>
+              </g>
+
+              <!-- Mini Endpoint Badges -->
+              <g font-size="10" font-weight="800" class="font-mono-code">
+                <rect x="139" y="122" width="42" height="18" rx="4" fill="#1e293b" stroke="#84cc16" stroke-width="1" />
+                <text x="160" y="135" text-anchor="middle" fill="#a3e635">WS</text>
+                <rect x="514" y="122" width="52" height="18" rx="4" fill="#1e293b" stroke="#84cc16" stroke-width="1" />
+                <text x="540" y="135" text-anchor="middle" fill="#a3e635">SRV</text>
+                <rect x="859" y="122" width="42" height="18" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1" />
+                <text x="880" y="135" text-anchor="middle" fill="#38bdf8">DC</text>
+              </g>
+
+              <!-- Animated Packet Dot -->
+              <g id="ntlm-packet-layer" class="pointer-events-none" style="display: none;">
+                <circle id="ntlm-packet-halo" cx="0" cy="0" r="12" fill="#84cc16" opacity="0.35" class="packet-halo" />
+                <circle id="ntlm-packet-dot" cx="0" cy="0" r="6" fill="#a3e635" stroke="#ffffff" stroke-width="2" />
+              </g>
+            </svg>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Playback Controls Bar -->
+      <div class="bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200/80 dark:border-slate-700/80 px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            Previous
+          </button>
+
+          <button id="btn-play" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-slate-900 bg-[#84cc16] hover:bg-[#74b512] active:scale-95 transition cursor-pointer shadow-sm">
+            <svg id="play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+            <svg id="pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+            <span id="play-label">Play Auto-Flow</span>
+          </button>
+
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer shadow-xs">
+            Next
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="step-counter" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">KRB · Step 1 of 5</span>
+          <button id="btn-reset" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            Reset
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- SIEM / Event Viewer Inspector Panel -->
+    <section id="detail-panel" class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg shadow-slate-200/70 dark:shadow-black/30 border border-slate-200/80 dark:border-slate-700/80 p-5 sm:p-6 transition-all" aria-live="polite"></section>
+
+  </div>
+
+  <script>
+    const FLOWS = {
+      kerberos: {
+        title: "Kerberos Authentication Flow",
+        subtitle: "Interactive visualization of the 5-step Active Directory Kerberos exchange and its corresponding Windows Security Event IDs. (Date : 21/12/2026.)",
+        
+        transport: "UDP/TCP Port 88 (KDC)",
+        steps: [
+          {
+            id: 1,
+            shortTitle: "1. TGT Request",
+            title: "Step 1: TGT Request (AS-REQ)",
+            protocol: "KRB_AS_REQ",
+            color: "lime",
+            from: "workstation",
+            to: "dc",
+            direction: "User Workstation → Domain Controller",
+            logHost: "Domain Controller (Security Log)",
+            logonType: "N/A (Pre-Auth Request)",
+            eventId: "4768",
+            eventTitle: "A Kerberos authentication ticket (TGT) was requested",
+            ticketKey: "Timestamp pre-authentication encrypted with the user's NTLM/AES password hash",
+            summary: "The User Workstation sends an AS-REQ to the Domain Controller KDC over UDP/TCP 88 to prove identity and request a TGT.",
+            detectionTip: "Logged on the Domain Controller. Watch for RC4 downgrades (0x17), password spraying (0x18), or pre-auth disabled.",
+            logSnippet: [
+              { key: "Event ID", val: "4768", type: "event-lime" },
+              { key: "Log Host", val: "Domain Controller", type: "accent" },
+              { key: "Account Name", val: "jdoe", type: "default" },
+              { key: "Service Name", val: "krbtgt", type: "string" },
+              { key: "Client Address", val: "::ffff:10.5.30.42", type: "mono" },
+              { key: "Result Code", val: "0x0  // Success", type: "success" }
+            ]
+          },
+          {
+            id: 2,
+            shortTitle: "2. TGT Issued",
+            title: "Step 2: TGT Issued (AS-REP)",
+            protocol: "KRB_AS_REP",
+            color: "amber",
+            from: "dc",
+            to: "workstation",
+            direction: "Domain Controller → User Workstation",
+            logHost: "Domain Controller (Security Log)",
+            logonType: "N/A (Ticket Reply)",
+            eventId: null,
+            eventTitle: "Issued as part of Event ID 4768 (Result Code 0x0)",
+            ticketKey: "TGT (encrypted with krbtgt hash) + Session Key",
+            summary: "The Domain Controller returns an AS-REP containing the TGT encrypted with the krbtgt hash, cached in LSASS on the User Workstation.",
+            detectionTip: "Recorded in Event ID 4768 on the DC. Protect LSASS against credential dumping and rotate krbtgt periodically.",
+            logSnippet: [
+              { key: "Event ID", val: "4768 (AS-REP)", type: "event-amber" },
+              { key: "Log Host", val: "Domain Controller", type: "accent" },
+              { key: "Ticket Lifetime", val: "10 hours (AD Default)", type: "default" },
+              { key: "Result Code", val: "0x0  // TGT Cached", type: "success" }
+            ]
+          },
+          {
+            id: 3,
+            shortTitle: "3. TGS Request",
+            title: "Step 3: TGS Request (TGS-REQ)",
+            protocol: "KRB_TGS_REQ",
+            color: "lime",
+            from: "workstation",
+            to: "dc",
+            direction: "User Workstation → Domain Controller",
+            logHost: "Domain Controller (Security Log)",
+            logonType: "N/A (Service Ticket Request)",
+            eventId: "4769",
+            eventTitle: "A Kerberos service ticket was requested",
+            ticketKey: "Cached TGT + Authenticator + Target Service SPN",
+            summary: "The User Workstation presents its TGT and target SPN to the Domain Controller to request a Service Ticket.",
+            detectionTip: "Logged on the Domain Controller. Alert on bursts of RC4 (0x17) service ticket requests (Kerberoasting).",
+            logSnippet: [
+              { key: "Event ID", val: "4769", type: "event-lime" },
+              { key: "Log Host", val: "Domain Controller", type: "accent" },
+              { key: "Account Name", val: "jdoe@CORP.LOCAL", type: "default" },
+              { key: "Service Name", val: "cifs/filesrv01.corp.local", type: "string" },
+              { key: "Failure Code", val: "0x0  // Success", type: "success" }
+            ]
+          },
+          {
+            id: 4,
+            shortTitle: "4. TGS Issued",
+            title: "Step 4: TGS Issued (TGS-REP)",
+            protocol: "KRB_TGS_REP",
+            color: "amber",
+            from: "dc",
+            to: "workstation",
+            direction: "Domain Controller → User Workstation",
+            logHost: "Domain Controller (Security Log)",
+            logonType: "N/A (Service Ticket Reply)",
+            eventId: null,
+            eventTitle: "Issued as part of Event ID 4769 (Failure Code 0x0)",
+            ticketKey: "Service Ticket (encrypted with Target Server's key)",
+            summary: "The Domain Controller returns a Service Ticket encrypted with the Target Server's secret key, including the user's SID and PAC.",
+            detectionTip: "Recorded in Event ID 4769 on the DC. Use gMSA or strong passwords for service accounts.",
+            logSnippet: [
+              { key: "Event ID", val: "4769 (TGS-REP)", type: "event-amber" },
+              { key: "Log Host", val: "Domain Controller", type: "accent" },
+              { key: "PAC Included", val: "true (SID + Groups)", type: "default" },
+              { key: "Failure Code", val: "0x0  // Issued", type: "success" }
+            ]
+          },
+          {
+            id: 5,
+            shortTitle: "5. Present Service Ticket",
+            title: "Step 5: Present Service Ticket (AP-REQ)",
+            protocol: "KRB_AP_REQ / SMB",
+            color: "lime",
+            from: "workstation",
+            to: "target",
+            direction: "User Workstation → Target Server",
+            logHost: "Target Server (Security Log)",
+            logonType: "3 (Network Logon)",
+            eventId: "4624",
+            eventTitle: "An account was successfully logged on",
+            ticketKey: "Service Ticket (TGS) + Authenticator",
+            summary: "The User Workstation presents the Service Ticket directly to the Target Server; upon validation, Event ID 4624 is logged on the Target Server.",
+            detectionTip: "4624 is logged on the Target Server (not the DC). Correlate Logon Type 3 + Kerberos with DC 4769.",
+            logSnippet: [
+              { key: "Event ID", val: "4624", type: "event-lime" },
+              { key: "Log Host", val: "Target Server", type: "accent" },
+              { key: "Logon Type", val: "3  // Network Logon", type: "default" },
+              { key: "Authentication Package", val: "Kerberos", type: "success" },
+              { key: "Source Network Address", val: "10.5.30.42", type: "mono" }
+            ]
+          }
+        ]
+      },
+      ntlm: {
+        title: "NTLM Authentication Flow",
+        subtitle: "Interactive visualization of the 4-step NTLM pass-through authentication exchange when accessing an IP-based share.",
+        transport: "SMB (TCP 445) & Netlogon RPC",
+        steps: [
+          {
+            id: 1,
+            shortTitle: "1. Connect to Share",
+            title: "Step 1: Connect to \\\\10.5.30.155\\Shared",
+            protocol: "SMB (TCP 445) / NTLMSSP",
+            color: "lime",
+            from: "workstation",
+            to: "target",
+            direction: "User Workstation → Target Server",
+            logHost: "Target Server (SMB Negotiation)",
+            logonType: "Pending (Challenge/Response)",
+            eventId: null,
+            eventTitle: "NTLM Challenge/Response Negotiation over SMB (TCP 445)",
+            ticketKey: "NTLMv2 Type 1 (Negotiate) → Type 2 (Challenge) → Type 3 (Authenticate)",
+            summary: "Connecting by IP address skips Kerberos SPN lookup and initiates NTLM challenge/response negotiation from the User Workstation to the Target Server.",
+            detectionTip: "Prefer DNS hostnames/FQDNs over IP addresses so Kerberos is used instead of NTLM fallback.",
+            logSnippet: [
+              { key: "Transport", val: "SMB2/3 over TCP 445", type: "accent" },
+              { key: "Target Share", val: "\\\\10.5.30.155\\Shared", type: "string" },
+              { key: "SPN Lookup", val: "Skipped (IP target)", type: "warn" }
+            ]
+          },
+          {
+            id: 2,
+            shortTitle: "2. Validate Credentials",
+            title: "Step 2: Validate NTLM Credentials (Pass-Through)",
+            protocol: "Netlogon / RPC",
+            color: "lime",
+            from: "target",
+            to: "dc",
+            direction: "Target Server → Domain Controller",
+            logHost: "Domain Controller (Security Log)",
+            logonType: "N/A (Credential Validation)",
+            eventId: "4776",
+            eventTitle: "The computer attempted to validate the credentials for an account",
+            ticketKey: "Netlogon secure channel carrying Username, Challenge, and NTLMv2 Response",
+            summary: "The Target Server forwards the NTLM challenge-response to the Domain Controller over Netlogon; Event ID 4776 is logged on the DC.",
+            detectionTip: "4776 is logged on the Domain Controller. Alert on spikes in failure codes (0xC000006A).",
+            logSnippet: [
+              { key: "Event ID", val: "4776", type: "event-lime" },
+              { key: "Log Host", val: "Domain Controller", type: "accent" },
+              { key: "Logon Account", val: "jdoe", type: "default" },
+              { key: "Source Workstation", val: "WS-FINANCE-04", type: "default" },
+              { key: "Error Code", val: "0x0  // Success", type: "success" }
+            ]
+          },
+          {
+            id: 3,
+            shortTitle: "3. Validation Result",
+            title: "Step 3: Validation Result Returned",
+            protocol: "Netlogon / RPC Reply",
+            color: "amber",
+            from: "dc",
+            to: "target",
+            direction: "Domain Controller → Target Server",
+            logHost: "Target Server (Netlogon Reply)",
+            logonType: "Pending Session Creation",
+            eventId: null,
+            eventTitle: "Pass-through verification status returned over Netlogon",
+            ticketKey: "NTSTATUS result (0x0 Success) + User PAC / Group SIDs",
+            summary: "The Domain Controller returns STATUS_SUCCESS (0x0) and the user's security context to the Target Server.",
+            detectionTip: "Every new NTLM logon requires a DC round-trip, unlike Kerberos local ticket validation.",
+            logSnippet: [
+              { key: "Channel", val: "Netlogon RPC", type: "accent" },
+              { key: "NTSTATUS", val: "0x00000000 (SUCCESS)", type: "success" },
+              { key: "User SID", val: "S-1-5-21-3421982011-1108", type: "mono" }
+            ]
+          },
+          {
+            id: 4,
+            shortTitle: "4. Session Created",
+            title: "Step 4: Session Created on Target Server",
+            protocol: "NTLMv2 / Logon Type 3",
+            color: "amber",
+            from: "target",
+            to: "target",
+            direction: "Target Server (Local SMB Session)",
+            logHost: "Target Server (Security Log)",
+            logonType: "3 (Network Logon)",
+            eventId: "4624",
+            eventTitle: "An account was successfully logged on",
+            ticketKey: "Authenticated SMB Session (Logon Type 3, Authentication Package: NTLM)",
+            summary: "The Target Server establishes a network logon session (Logon Type 3) and logs Event ID 4624 with Authentication Package: NTLM.",
+            detectionTip: "4624 is logged on the Target Server (while 4776 is on the DC). Correlate both for lateral movement.",
+            logSnippet: [
+              { key: "Event ID", val: "4624", type: "event-amber" },
+              { key: "Log Host", val: "Target Server", type: "accent" },
+              { key: "Logon Type", val: "3  // Network Logon", type: "default" },
+              { key: "Authentication Package", val: "NTLM", type: "warn" },
+              { key: "Source Network Address", val: "10.5.30.42", type: "mono" }
+            ]
+          }
+        ]
+      }
+    };
+
+    let currentMode = "kerberos";
+    let activeFlow = "kerberos";
+    let activeStepId = 1;
+    let isPlaying = false;
+    let autoPlayTimer = null;
+    const animFrameIds = { kerberos: null, ntlm: null };
+
+    const mainTitleEl = document.getElementById("main-title");
+    const mainSubtitleEl = document.getElementById("main-subtitle");
+    const diagramsStageEl = document.getElementById("diagrams-stage");
+    const krbWrapEl = document.getElementById("kerberos-diagram-wrap");
+    const ntlmWrapEl = document.getElementById("ntlm-diagram-wrap");
+    const stepPillsEl = document.getElementById("step-pills");
+    const detailPanelEl = document.getElementById("detail-panel");
+    const stepCounterEl = document.getElementById("step-counter");
+
+    const modeButtons = {
+      kerberos: document.getElementById("mode-kerberos"),
+      ntlm: document.getElementById("mode-ntlm"),
+      compare: document.getElementById("mode-compare")
+    };
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReset = document.getElementById("btn-reset");
+    const btnShowAll = document.getElementById("btn-show-all");
+    const playIcon = document.getElementById("play-icon");
+    const pauseIcon = document.getElementById("pause-icon");
+    const playLabel = document.getElementById("play-label");
+
+    const btnTheme = document.getElementById("btn-theme");
+    const themeIconMoon = document.getElementById("theme-icon-moon");
+    const themeIconSun = document.getElementById("theme-icon-sun");
+    const themeLabel = document.getElementById("theme-label");
+
+    btnTheme.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.toggle("dark");
+      themeIconMoon.classList.toggle("hidden", isDark);
+      themeIconSun.classList.toggle("hidden", !isDark);
+      themeLabel.textContent = isDark ? "Light" : "Dark";
+    });
+
+    function getValColorClass(type) {
+      switch (type) {
+        case "event-lime": return "text-lime-400 font-bold";
+        case "event-amber": return "text-amber-300 font-bold";
+        case "success": return "text-emerald-400 font-semibold";
+        case "warn": return "text-amber-300 font-semibold";
+        case "accent": return "text-sky-400 font-semibold";
+        case "string": return "text-lime-300";
+        case "mono": return "text-purple-300";
+        default: return "text-slate-200";
+      }
+    }
+
+    function updateModeButtons() {
+      Object.entries(modeButtons).forEach(([mode, btn]) => {
+        const selected = currentMode === mode;
+        btn.setAttribute("aria-selected", String(selected));
+        btn.className = selected
+          ? "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-[#84cc16] text-slate-900 shadow-xs"
+          : "px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700";
+      });
+
+      if (currentMode === "kerberos") {
+        krbWrapEl.classList.remove("hidden");
+        ntlmWrapEl.classList.add("hidden");
+        diagramsStageEl.className = "grid grid-cols-1 gap-6 p-3 sm:p-6";
+        mainTitleEl.textContent = FLOWS.kerberos.title;
+        mainSubtitleEl.textContent = FLOWS.kerberos.subtitle;
+      } else if (currentMode === "ntlm") {
+        krbWrapEl.classList.add("hidden");
+        ntlmWrapEl.classList.remove("hidden");
+        diagramsStageEl.className = "grid grid-cols-1 gap-6 p-3 sm:p-6";
+        mainTitleEl.textContent = FLOWS.ntlm.title;
+        mainSubtitleEl.textContent = FLOWS.ntlm.subtitle;
+      } else {
+        krbWrapEl.classList.remove("hidden");
+        ntlmWrapEl.classList.remove("hidden");
+        diagramsStageEl.className = "grid grid-cols-1 gap-6 p-3 sm:p-6";
+        mainTitleEl.textContent = "Kerberos vs. NTLM Authentication Flows";
+        mainSubtitleEl.textContent = "Side-by-side comparison of Active Directory Kerberos ticket authentication and NTLM pass-through fallback.";
+      }
+    }
+
+    function renderPills() {
+      stepPillsEl.innerHTML = "";
+      const flowList = currentMode === "compare" ? ["kerberos", "ntlm"] : [activeFlow];
+
+      flowList.forEach((flowKey) => {
+        const flow = FLOWS[flowKey];
+        if (currentMode === "compare") {
+          const tag = document.createElement("span");
+          tag.className = "text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1";
+          tag.textContent = flowKey === "kerberos" ? "KRB:" : "NTLM:";
+          stepPillsEl.appendChild(tag);
+        }
+
+        flow.steps.forEach((step) => {
+          const isActive = activeFlow === flowKey && activeStepId === step.id;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.role = "tab";
+          btn.setAttribute("aria-selected", String(isActive));
+          btn.className = `px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
+            isActive
+              ? step.color === "amber"
+                ? "bg-amber-50 dark:bg-amber-900/30 border-amber-400 text-amber-800 dark:text-amber-300 shadow-xs"
+                : "bg-lime-50 dark:bg-lime-900/30 border-lime-500 text-lime-900 dark:text-lime-300 shadow-xs"
+              : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+          }`;
+
+          const badgeColor = step.eventId === "4624" && flowKey === "ntlm" ? "text-amber-300" : "text-lime-400";
+          const badge = step.eventId
+            ? `<span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded bg-slate-900 ${badgeColor}">${step.eventId}</span>`
+            : "";
+
+          btn.innerHTML = `<span>${step.shortTitle}</span>${badge}`;
+          btn.addEventListener("click", () => {
+            stopAutoPlay();
+            activeFlow = flowKey;
+            setStep(step.id);
+          });
+          stepPillsEl.appendChild(btn);
+        });
+      });
+    }
+
+    function stopPacketAnimation(flowKey) {
+      cancelAnimationFrame(animFrameIds[flowKey]);
+      const prefix = flowKey === "kerberos" ? "krb" : "ntlm";
+      const layer = document.getElementById(`${prefix}-packet-layer`);
+      if (layer) layer.style.display = "none";
+    }
+
+    function startPacketAnimation(flowKey, step) {
+      stopPacketAnimation(flowKey);
+      const prefix = flowKey === "kerberos" ? "krb" : "ntlm";
+      const pathEl = document.getElementById(`${prefix}-path-${step.id}`);
+      const layer = document.getElementById(`${prefix}-packet-layer`);
+      const dot = document.getElementById(`${prefix}-packet-dot`);
+      const halo = document.getElementById(`${prefix}-packet-halo`);
+      if (!pathEl || !layer || !dot || !halo || typeof pathEl.getTotalLength !== "function") return;
+
+      const totalLength = pathEl.getTotalLength();
+      const duration = flowKey === "ntlm" && step.id === 4 ? 3200 : 2100;
+      let startTime = null;
+
+      if (step.color === "amber") {
+        dot.setAttribute("fill", "#facc15");
+        halo.setAttribute("fill", "#eab308");
+        layer.setAttribute("filter", `url(#${prefix}GlowAmber)`);
+      } else {
+        dot.setAttribute("fill", "#a3e635");
+        halo.setAttribute("fill", "#84cc16");
+        layer.setAttribute("filter", `url(#${prefix}GlowGreen)`);
+      }
+
+      layer.style.display = "block";
+
+      function tick(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const progress = ((timestamp - startTime) % duration) / duration;
+        const eased = flowKey === "ntlm" && step.id === 4
+          ? progress
+          : progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+        const pt = pathEl.getPointAtLength(eased * totalLength);
+        dot.setAttribute("cx", pt.x);
+        dot.setAttribute("cy", pt.y);
+        halo.setAttribute("cx", pt.x);
+        halo.setAttribute("cy", pt.y);
+        animFrameIds[flowKey] = requestAnimationFrame(tick);
+      }
+
+      animFrameIds[flowKey] = requestAnimationFrame(tick);
+    }
+
+    function updateSingleFlow(flowKey, selectedStepId) {
+      const prefix = flowKey === "kerberos" ? "krb" : "ntlm";
+      const flow = FLOWS[flowKey];
+      const nodes = {
+        workstation: document.getElementById(`${prefix}-node-workstation`),
+        dc: document.getElementById(`${prefix}-node-dc`),
+        target: document.getElementById(`${prefix}-node-target`)
+      };
+
+      Object.values(nodes).forEach((el) => el && el.classList.remove("active-lime", "active-amber", "dimmed"));
+      flow.steps.forEach((step) => {
+        const g = document.getElementById(`${prefix}-step-${step.id}`);
+        const path = document.getElementById(`${prefix}-path-${step.id}`);
+        if (g) g.classList.remove("active", "dimmed", "session-pulse");
+        if (path) path.classList.remove("dashed-animate");
+      });
+
+      if (selectedStepId === null) {
+        stopPacketAnimation(flowKey);
+        return;
+      }
+
+      const activeStep = flow.steps.find((s) => s.id === selectedStepId);
+      if (!activeStep) return;
+
+      flow.steps.forEach((step) => {
+        const g = document.getElementById(`${prefix}-step-${step.id}`);
+        const path = document.getElementById(`${prefix}-path-${step.id}`);
+        if (!g) return;
+        if (step.id === activeStep.id) {
+          g.classList.add("active");
+          if (flowKey === "ntlm" && step.id === 4) g.classList.add("session-pulse");
+          if (path && ((flowKey === "kerberos" && (step.id === 2 || step.id === 4)) || (flowKey === "ntlm" && (step.id === 3 || step.id === 4)))) {
+            path.classList.add("dashed-animate");
+          }
+        } else {
+          g.classList.add("dimmed");
+        }
+      });
+
+      Object.entries(nodes).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === activeStep.from || key === activeStep.to) {
+          el.classList.add(activeStep.color === "amber" ? "active-amber" : "active-lime");
+        } else {
+          el.classList.add("dimmed");
+        }
+      });
+
+      startPacketAnimation(flowKey, activeStep);
+    }
+
+    function updateVisuals() {
+      const flow = FLOWS[activeFlow];
+      stepCounterEl.textContent = activeStepId === null
+        ? "Overview All"
+        : `${activeFlow === "kerberos" ? "KRB" : "NTLM"} · Step ${activeStepId} of ${flow.steps.length}`;
+
+      if (currentMode === "kerberos") {
+        stopPacketAnimation("ntlm");
+        updateSingleFlow("kerberos", activeStepId);
+      } else if (currentMode === "ntlm") {
+        stopPacketAnimation("kerberos");
+        updateSingleFlow("ntlm", activeStepId);
+      } else {
+        updateSingleFlow("kerberos", activeFlow === "kerberos" ? activeStepId : 1);
+        updateSingleFlow("ntlm", activeFlow === "ntlm" ? activeStepId : 1);
+      }
+    }
+
+    function renderDetailPanel() {
+      if (currentMode === "compare") {
+        detailPanelEl.innerHTML = `
+          <div class="animate-fade-in-up space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white">Kerberos vs. NTLM Telemetry Comparison</h2>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-lime-100 dark:bg-lime-900/40 text-lime-800 dark:text-lime-300">Active Directory Security Logs</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                    <th class="py-2.5 pr-4 font-bold">Attribute</th>
+                    <th class="py-2.5 px-4 font-bold text-lime-600 dark:text-lime-400">Kerberos</th>
+                    <th class="py-2.5 pl-4 font-bold text-amber-600 dark:text-amber-400">NTLM (Fallback)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                  <tr>
+                    <td class="py-2.5 pr-4 font-semibold">Trigger</td>
+                    <td class="py-2.5 px-4">DNS hostname / FQDN + SPN</td>
+                    <td class="py-2.5 pl-4">IP address (e.g. \\\\10.5.30.155\\Shared)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-4 font-semibold">DC Event IDs</td>
+                    <td class="py-2.5 px-4 font-mono-code">4768 (TGT), 4769 (TGS)</td>
+                    <td class="py-2.5 pl-4 font-mono-code">4776 (Credential Validation)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-4 font-semibold">Target Server Event ID</td>
+                    <td class="py-2.5 px-4 font-mono-code">4624 (Logon Type 3, Kerberos)</td>
+                    <td class="py-2.5 pl-4 font-mono-code">4624 (Logon Type 3, NTLM)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const flow = FLOWS[activeFlow];
+      if (activeStepId === null) {
+        detailPanelEl.innerHTML = `
+          <div class="animate-fade-in-up space-y-2">
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">${flow.title} — Overview</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300">${flow.subtitle} Transport: <strong>${flow.transport}</strong>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const step = flow.steps.find((s) => s.id === activeStepId);
+      const isAmber = step.color === "amber";
+      const accentBadge = isAmber
+        ? "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700"
+        : "bg-lime-100 dark:bg-lime-900/40 text-lime-800 dark:text-lime-300 border border-lime-300 dark:border-lime-700";
+
+      const badgeTextClass = step.eventId === "4624" && activeFlow === "ntlm" ? "text-amber-300" : "text-lime-400";
+      const eventBadgeHtml = step.eventId
+        ? `<span class="inline-flex items-center gap-1.5 font-mono-code text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 ${badgeTextClass} border border-slate-700">Event ID ${step.eventId}</span>`
+        : `<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">No Dedicated Event ID</span>`;
+
+      const logLinesHtml = step.logSnippet
+        .map((line) => `<div class="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 leading-relaxed"><span class="text-slate-400 shrink-0">${line.key}:</span><span class="${getValColorClass(line.type)} break-all">${line.val}</span></div>`)
+        .join("");
+
+      detailPanelEl.innerHTML = `
+        <div class="animate-fade-in-up space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-700/70 pb-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${accentBadge}">${step.protocol}</span>
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${step.direction}</span>
+                <span class="text-xs font-mono-code text-slate-500 dark:text-slate-400">Logon Type: ${step.logonType}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">${step.title}</h2>
+            </div>
+            ${eventBadgeHtml}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 space-y-4">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">What Happens</h3>
+                <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${step.summary}</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Key / Ticket / Exchange</h3>
+                <p class="text-sm font-medium text-slate-800 dark:text-slate-200">${step.ticketKey}</p>
+              </div>
+              <div class="p-3.5 rounded-xl ${isAmber ? "bg-amber-50/70 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/50" : "bg-lime-50/70 dark:bg-lime-900/20 border-lime-200 dark:border-lime-700/50"} border">
+                <h3 class="text-xs font-bold uppercase tracking-wider ${isAmber ? "text-amber-700 dark:text-amber-400" : "text-lime-800 dark:text-lime-400"} mb-1">SIEM / Blue Team Tip</h3>
+                <p class="text-xs sm:text-sm ${isAmber ? "text-amber-900 dark:text-amber-200" : "text-slate-700 dark:text-slate-300"} leading-relaxed">${step.detectionTip}</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 flex flex-col">
+              <div class="rounded-xl overflow-hidden border border-slate-700/80 bg-[#0f172a] shadow-inner flex-1 flex flex-col">
+                <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-700/80 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <div class="flex gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                      <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+                    </div>
+                    <span class="font-mono-code text-[11px] font-semibold text-slate-300 ml-1">
+                      ${step.eventId ? `Security_Event_${step.eventId}.log` : `Packet_Trace_Step_${step.id}.log`}
+                    </span>
+                  </div>
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${step.logHost}</span>
+                </div>
+                <div class="p-4 font-mono-code text-xs sm:text-[13px] space-y-1.5 overflow-x-auto flex-1">
+                  <div class="text-slate-500 text-[11px] mb-2">// ${step.eventTitle}</div>
+                  ${logLinesHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setStep(stepId) {
+      activeStepId = stepId;
+      renderPills();
+      updateVisuals();
+      renderDetailPanel();
+    }
+
+    function setMode(mode) {
+      stopAutoPlay();
+      currentMode = mode;
+      if (mode === "kerberos" || mode === "ntlm") activeFlow = mode;
+      activeStepId = 1;
+      updateModeButtons();
+      renderPills();
+      updateVisuals();
+      renderDetailPanel();
+    }
+
+    function startAutoPlay() {
+      isPlaying = true;
+      playIcon.classList.add("hidden");
+      pauseIcon.classList.remove("hidden");
+      playLabel.textContent = "Pause Auto-Flow";
+      if (activeStepId === null) setStep(1);
+
+      autoPlayTimer = setInterval(() => {
+        const steps = FLOWS[activeFlow].steps;
+        const nextId = activeStepId === null || activeStepId >= steps.length ? 1 : activeStepId + 1;
+        setStep(nextId);
+      }, 3400);
+    }
+
+    function stopAutoPlay() {
+      isPlaying = false;
+      clearInterval(autoPlayTimer);
+      playIcon.classList.remove("hidden");
+      pauseIcon.classList.add("hidden");
+      playLabel.textContent = "Play Auto-Flow";
+    }
+
+    modeButtons.kerberos.addEventListener("click", () => setMode("kerberos"));
+    modeButtons.ntlm.addEventListener("click", () => setMode("ntlm"));
+    modeButtons.compare.addEventListener("click", () => setMode("compare"));
+
+    btnPlay.addEventListener("click", () => (isPlaying ? stopAutoPlay() : startAutoPlay()));
+    btnNext.addEventListener("click", () => {
+      stopAutoPlay();
+      const steps = FLOWS[activeFlow].steps;
+      setStep(activeStepId === null || activeStepId >= steps.length ? 1 : activeStepId + 1);
+    });
+    btnPrev.addEventListener("click", () => {
+      stopAutoPlay();
+      const steps = FLOWS[activeFlow].steps;
+      setStep(activeStepId === null || activeStepId <= 1 ? steps.length : activeStepId - 1);
+    });
+    btnReset.addEventListener("click", () => {
+      stopAutoPlay();
+      setStep(1);
+    });
+    btnShowAll.addEventListener("click", () => {
+      stopAutoPlay();
+      setStep(null);
+    });
+
+    document.querySelectorAll(".flow-step-group").forEach((el) => {
+      const flowKey = el.getAttribute("data-flow");
+      const stepId = Number(el.getAttribute("data-step"));
+      const activate = () => {
+        stopAutoPlay();
+        activeFlow = flowKey;
+        setStep(stepId);
+      };
+      el.addEventListener("click", activate);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    setMode("kerberos");
+  </script>
+</body>
+</html>
