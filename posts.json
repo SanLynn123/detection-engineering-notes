@@ -164,6 +164,19 @@
     ]
   },
 
+
+{
+    "title": "NTLM & KERBEROS Flows",
+    "file": "kerberos_ntlm_authentication_flows.html",
+    "date": "2026-12-21",
+    "category": "Networking",
+    "summary": "The visuals for authentication protocols.",
+    "tags": [
+      "Auth",
+      "Network"
+    ]
+  },
+
   
 
    {
