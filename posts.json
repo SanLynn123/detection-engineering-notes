@@ -193,6 +193,58 @@
   
 
 
+{
+    "title": "IT/OT Resilience in the Age of Agentic Offensive Automation",
+    "file": "CS-2026-OT-049-R3-blog.html",
+    "date": "2026-12-31",
+    "category": "Cyber Resilience",
+    "summary": "Cyber Risk Analysis and Report with Recommendation.",
+    "tags": [
+      "GRC",
+      "Analysis",
+      "AOF",
+      "IT/OT",
+      "Cyber Risk"
+    ]
+  },
+
+
+{
+    "title": "Observing Monolith Grotesque",
+    "file": "Observing_ Monolith_Grotesque.html",
+    "date": "2026-12-30",
+    "category": "Observability",
+    "summary": "Monitoring On-Prem.",
+    "tags": [
+      "Grafana",
+      "Elastic",
+      "Monitoring"
+    ]
+  },
+
+
+{
+    "title": "Lab Platforms ",
+    "file": "self_hosted_lab_dilemma_blog_decorated.html",
+    "date": "2026-12-30",
+    "category": "Observability",
+    "summary": "Monitoring Platforms.",
+    "tags": [
+      "Open Search",
+      "Elastic",
+      "Monitoring"
+    ]
+  },
+
+
+
+
+
+
+
+
+  
+
    {
     "title": "On Identity Beyond Appearance",
     "file": "jade.html",
