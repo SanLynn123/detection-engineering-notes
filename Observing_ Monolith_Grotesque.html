@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoSS Observability for the Monolith Grotesque</title>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --surface: #121c27;
+      --surface-2: #172433;
+      --border: #26394d;
+      --text: #e6f0f7;
+      --muted: #98b0c4;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-violet: #a78bfa;
+      --accent-lime: #84cc16;
+      --accent-blue: #60a5fa;
+      --code-bg: #0a131d;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f3f7fa;
+      --surface: #ffffff;
+      --surface-2: #eaf2f8;
+      --border: #c9d9e6;
+      --text: #102030;
+      --muted: #4b6378;
+      --accent-cyan: #0284c7;
+      --accent-teal: #0d9488;
+      --accent-violet: #7c3aed;
+      --accent-lime: #4d7c0f;
+      --accent-blue: #2563eb;
+      --code-bg: #f1f6fa;
+      --shadow: 0 10px 26px rgba(16, 32, 48, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 72ch;
+    }
+
+    .toggle-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      margin: 30px 0 10px;
+      color: var(--accent-cyan);
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 16px 0;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 16px 0 22px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi:nth-child(2) { border-left-color: var(--accent-teal); }
+    .kpi:nth-child(3) { border-left-color: var(--accent-violet); }
+    .kpi:nth-child(4) { border-left-color: var(--accent-lime); }
+
+    .kpi .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi .val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .diagram-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-violet);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      color: var(--text);
+    }
+
+    .kw { color: var(--accent-violet); }
+    .fn { color: var(--accent-cyan); }
+    .ok { color: var(--accent-lime); }
+    .cm { color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--accent-teal);
+      font-weight: 600;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="kicker">Architecture Essay &bull; Zero-to-One Fleet Telemetry</div>
+        <h1>Observing the Monolith Grotesque with FoSS</h1>
+        <p class="subtitle">Why an API-chained fleet of frozen stacks and source-less binaries needs outside-in, open-source telemetry—and where the real ROI lives.</p>
+        <div class="meta">DevSecOps Chronicles &nbsp;·&nbsp; SRE Lab Lead &nbsp;·&nbsp; Published Dec 30, 2026 &nbsp;·&nbsp; 3 min read</div>
+      </div>
+      <button class="toggle-btn" id="themeToggle" type="button" aria-label="Toggle dark and light theme">Light / Dark</button>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Fleet Shape</div>
+        <div class="val">API-Stitched Islands</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Primary Blind Spot</div>
+        <div class="val">Seams &amp; Shared DBs</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Best Angle</div>
+        <div class="val">Outside-In + eBPF</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Economic Goal</div>
+        <div class="val">Low License, Low Ops</div>
+      </div>
+    </div>
+
+    <p>
+      Few architectures look as unglamorous as a <strong>monolith grotesque</strong>: dozens of rarely updated, API-chained monoliths—server-rendered HTML/CSS/JS over an RDBMS stitched to aging middleware, wrappers, and <strong>source-less binaries</strong>. Rewriting them is rarely funded, and traditional APM agents assume either clean microservices or source code you can safely recompile. Starting from zero observability in that environment is still worth doing, provided you stop trying to peer inside every frozen box and instead instrument the membranes between them.
+    </p>
+
+    <h2>1. The Grotesque Topology: Where Failure Actually Hides</h2>
+    <p>
+      When monoliths are glued together with HTTP, webhooks, or queues, coupling rarely disappears; it relocates. Synchronous chains compound tail latency, shared databases accumulate lock waits, and a single "static" binary can quietly exhaust connection pools or egress ports for the rest of the fleet.
+    </p>
+
+    <div class="card">
+      <svg viewBox="0 0 900 250" role="img" aria-label="Diagram of API-chained monoliths sharing a database and observed from outside via gateway, eBPF, and collector">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf" />
+          </marker>
+        </defs>
+
+        <!-- Edge proxy -->
+        <rect x="18" y="34" width="145" height="86" rx="10" fill="#172433" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="90" y="64" text-anchor="middle" fill="#e6f0f7" font-size="13" font-weight="700">Edge / Proxy</text>
+        <text x="90" y="84" text-anchor="middle" fill="#98b0c4" font-size="11">TLS, headers, 5xx,</text>
+        <text x="90" y="100" text-anchor="middle" fill="#98b0c4" font-size="11">hop latency</text>
+
+        <!-- Monolith A -->
+        <rect x="208" y="34" width="175" height="86" rx="10" fill="#172433" stroke="#60a5fa" stroke-width="1.5" />
+        <text x="295" y="64" text-anchor="middle" fill="#e6f0f7" font-size="13" font-weight="700">Monolith A</text>
+        <text x="295" y="84" text-anchor="middle" fill="#98b0c4" font-size="11">HTML/CSS/JS + RDBMS</text>
+        <text x="295" y="100" text-anchor="middle" fill="#a78bfa" font-size="11">frozen maintenance</text>
+
+        <!-- Binary B -->
+        <rect x="430" y="34" width="175" height="86" rx="10" fill="#172433" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="517" y="64" text-anchor="middle" fill="#e6f0f7" font-size="13" font-weight="700">Binary Stack B</text>
+        <text x="517" y="84" text-anchor="middle" fill="#98b0c4" font-size="11">no source / API glue</text>
+        <text x="517" y="100" text-anchor="middle" fill="#84cc16" font-size="11">eBPF + socket watch</text>
+
+        <!-- Stack C -->
+        <rect x="652" y="34" width="225" height="86" rx="10" fill="#172433" stroke="#2dd4bf" stroke-width="1.5" />
+        <text x="764" y="64" text-anchor="middle" fill="#e6f0f7" font-size="13" font-weight="700">Monolith C ... N</text>
+        <text x="764" y="84" text-anchor="middle" fill="#98b0c4" font-size="11">mixed runtimes / wrappers</text>
+        <text x="764" y="100" text-anchor="middle" fill="#98b0c4" font-size="11">synthetic chain probes</text>
+
+        <!-- Arrows -->
+        <line x1="163" y1="77" x2="205" y2="77" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="383" y1="77" x2="427" y2="77" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="605" y1="77" x2="649" y2="77" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Shared DB -->
+        <rect x="290" y="168" width="320" height="58" rx="10" fill="#121c27" stroke="#84cc16" stroke-width="1.5" stroke-dasharray="5 3" />
+        <text x="450" y="193" text-anchor="middle" fill="#e6f0f7" font-size="12.5" font-weight="700">Shared RDBMS / Pools / Queues</text>
+        <text x="450" y="211" text-anchor="middle" fill="#98b0c4" font-size="11">lock waits, connection churn, slow-query fingerprints</text>
+
+        <!-- FoSS Collector -->
+        <rect x="665" y="168" width="212" height="58" rx="10" fill="#121c27" stroke="#2dd4bf" stroke-width="1.5" />
+        <text x="771" y="193" text-anchor="middle" fill="#2dd4bf" font-size="12.5" font-weight="700">FoSS Collector + Store</text>
+        <text x="771" y="211" text-anchor="middle" fill="#98b0c4" font-size="11">metrics, logs, alerts, rollups</text>
+
+        <line x1="295" y1="120" x2="375" y2="165" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="4 3" />
+        <line x1="517" y1="120" x2="495" y2="165" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="4 3" />
+        <line x1="517" y1="120" x2="715" y2="165" stroke="#2dd4bf" stroke-width="1.5" marker-end="url(#arrowTeal)" />
+        <line x1="610" y1="197" x2="662" y2="197" stroke="#2dd4bf" stroke-width="1.5" marker-end="url(#arrowTeal)" />
+      </svg>
+      <div class="diagram-caption">Figure 1: Instrumenting API seams, shared persistence, and OS sockets avoids invasive changes inside frozen or source-less monoliths.</div>
+    </div>
+
+    <h2>2. Why FoSS Wins Over a 10–20 Year Horizon</h2>
+    <p>
+      Commercial APM pricing scales poorly across sprawling, heterogeneous fleets—charging per host, runtime, or ingested gigabyte regardless of whether an application is generating new revenue. Free and Open-Source Software (FoSS) observability flips the economics:
+    </p>
+    <ul>
+      <li><strong>Zero-to-one triage speed:</strong> Gateway latency histograms, RDBMS lock stats, and edge correlation IDs cut multi-team outage guesswork immediately.</li>
+      <li><strong>Institutional memory:</strong> Over a decade or two, engineers turn over; durable baselines and dependency maps preserve how the grotesque actually behaves.</li>
+      <li><strong>Rewrite discipline:</strong> Concrete hop timings and error budgets stop speculative rewrites while flagging the exact seams worth strangling first.</li>
+      <li><strong>Portability:</strong> Neutral exporters and tiered retention protect lean budgets from vendor lock-in and runaway storage bills.</li>
+    </ul>
+
+    <h2>3. Lean Triage Policy (No Source Required)</h2>
+    <div class="code-block">
+<span class="kw">policy</span> <span class="fn">grotesque_telemetry</span> {
+  <span class="fn">edge_proxy</span>:     { latency_p99, status_5xx, retries, header: <span class="ok">"X-Request-Id"</span> }
+  <span class="fn">db_shared</span>:      { lock_waits, pool_saturation, query_fingerprint }
+  <span class="fn">binary_host</span>:    { ebpf_tcp_retransmits, dns_stall, off_cpu_ms }
+  <span class="fn">source_agents</span>:  <span class="ok">disabled_by_default</span> <span class="cm">// enable only on active choke points</span>
+}
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>FoSS Building Block</th>
+          <th>Primary Payoff</th>
+          <th>Main Risk to Guard</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Edge &amp; API Hops</td>
+          <td>Reverse-proxy/gateway metrics + synthetics</td>
+          <td>Pinpoints slow or failing <code>--&gt;</code> links</td>
+          <td>Unbounded path/query label cardinality</td>
+        </tr>
+        <tr>
+          <td>OS &amp; Binaries</td>
+          <td>eBPF socket/DNS/I/O sensors + log shippers</td>
+          <td>Exposes stalls without <code>LD_PRELOAD</code> risk</td>
+          <td>Kernel drift; noisy raw log parsing</td>
+        </tr>
+        <tr>
+          <td>Shared State</td>
+          <td>RDBMS &amp; queue exporters</td>
+          <td>Catches noisy-neighbor lock cascades</td>
+          <td>Alert storms without cohort grouping</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. The Budget Constraint That Makes or Breaks It</h2>
+    <p>
+      FoSS only delivers ROI on a lean budget if <strong>operational drag stays smaller than license savings</strong>. Keep the stack boring: one metrics/alerting store, one log pipeline, strict cardinality scrubbing at the edge, and short high-resolution retention paired with long-term rollups. Treat observability on the grotesque as a municipal utility—quiet, durable, and built for the seams.
+    </p>
+
+    <footer>
+      Standalone single-file explainer &bull; Toggle theme in the header for light/dark inspection.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("themeToggle");
+      const root = document.documentElement;
+      btn.addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+      });
+    })();
+  </script>
+</body>
+</html>

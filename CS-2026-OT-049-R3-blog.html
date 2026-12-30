@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A technical architecture and risk assessment of agentic offensive automation, IT/OT trust boundaries, operational resilience and assurance.">
+<title>CS-2026-OT-049-R3 | IT/OT Resilience in the Age of Agentic Offensive Automation</title>
+<style>
+:root{
+ color-scheme:light;--bg:#f4f7fb;--glow:#e7f0f8;--panel:#fff;--soft:#edf3f8;
+ --text:#1d2937;--muted:#5d6b7a;--line:#d5dee8;--accent:#087f9b;
+ --green:rgba(57,255,20,.48);--yellow:rgba(255,220,0,.52);
+ --pink:rgba(255,105,180,.42);--blue:rgba(90,170,255,.30);
+ --shadow:0 12px 34px rgba(30,55,80,.08);
+}
+[data-theme="dark"]{
+ color-scheme:dark;--bg:#10151d;--glow:#1b2a3b;--panel:#171f2b;--soft:#1d2937;
+ --text:#e8eef5;--muted:#aab7c6;--line:#304052;--accent:#79d9ed;
+ --green:rgba(57,255,20,.30);--yellow:rgba(255,220,0,.28);
+ --pink:rgba(255,105,180,.27);--blue:rgba(90,170,255,.25);
+ --shadow:0 12px 34px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--bg) 58%);color:var(--text);
+ font:15.5px/1.38 "Aptos","Segoe UI Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;
+ letter-spacing:-.012em;transition:background-color .2s,color .2s}
+.page{width:min(900px,calc(100% - 36px));margin:0 auto;padding:30px 0 56px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:20px}
+.theme-toggle{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);
+ padding:8px 14px;font:inherit;font-size:.88rem;font-weight:650;cursor:pointer;box-shadow:var(--shadow)}
+.theme-toggle:hover{border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.15em;font-size:.74rem;font-weight:750}
+h1{font-size:clamp(2rem,5.5vw,3.25rem);line-height:1.06;margin:12px 0;letter-spacing:-.045em;font-weight:780}
+.subtitle{color:var(--muted);font-size:1.05rem;max-width:760px;margin:0 0 20px;line-height:1.4}
+.meta{color:var(--muted);font-size:.84rem;border-block:1px solid var(--line);padding:10px 0;margin-bottom:28px}
+h2{font-size:1.5rem;margin:1.45em 0 .42em;line-height:1.17;letter-spacing:-.025em}
+h3{font-size:1.1rem;margin:1.05em 0 .35em;line-height:1.23}
+p{margin:.4em 0;line-height:1.42}
+strong{font-weight:750;color:var(--text)}
+ul,ol{padding-left:1.35rem;margin:.38em 0 .6em}
+li{padding:.07rem 0;line-height:1.36}
+blockquote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+ border-radius:0 9px 9px 0;margin:18px 0;padding:15px 19px;color:var(--text);font-style:italic;box-shadow:var(--shadow)}
+.grid-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.card,.content-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:17px 19px;box-shadow:var(--shadow)}
+.card{min-width:0}
+.card-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:750;margin-bottom:10px;font-size:1.04rem}
+.card.elastic .card-header{color:var(--accent)}
+.card.opensearch .card-header{color:#168a78}
+.card p{font-size:.94rem;margin:.48em 0}
+.badge{display:inline-block;font-size:.69rem;font-weight:750;padding:4px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.badge.free{background:rgba(22,163,74,.14);color:#16803c}
+.badge.gated{background:rgba(220,38,38,.12);color:#c02e2e}
+.badge.caution{background:rgba(217,119,6,.14);color:#a65b08}
+.infographic-container{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:20px 0;box-shadow:var(--shadow)}
+.infographic-container img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
+.infographic-caption{font-size:.83rem;color:var(--muted);margin:10px 3px 0;text-align:center}
+.callout-box{background:var(--panel);border:1px solid var(--line);border-left:4px solid #39c916;border-radius:9px;padding:16px 19px;margin:20px 0;box-shadow:var(--shadow)}
+.callout-title{font-weight:750;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.callout-box ol{margin-bottom:0}
+.highlight{padding:0 .18em .06em;border-radius:.22em;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl-green{background:linear-gradient(transparent 12%,var(--green) 12%,var(--green) 91%,transparent 91%)}
+.hl-yellow{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 91%,transparent 91%)}
+.hl-pink{background:linear-gradient(transparent 12%,var(--pink) 12%,var(--pink) 91%,transparent 91%)}
+.hl-blue{background:linear-gradient(transparent 12%,var(--blue) 12%,var(--blue) 91%,transparent 91%)}
+.footer{border-top:1px solid var(--line);margin-top:40px;padding-top:17px;color:var(--muted);font-size:.87rem}
+.tags{margin-top:12px}
+.tag{display:inline-block;padding:4px 10px;margin:4px 5px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--soft);font-size:.78rem}
+@media(max-width:620px){body{font-size:15px}.page{padding-top:22px}.grid-cards{grid-template-columns:1fr}.card,.content-card{padding:15px}.infographic-container{padding:9px}}
+@media print{
+ :root,[data-theme="dark"]{--bg:#fff;--glow:#fff;--panel:#fff;--soft:#f7f9fb;--text:#111;--muted:#444;--line:#ddd;--accent:#075d70}
+ body{background:#fff;color:#111}.topbar{display:none}.highlight{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .card,.callout-box,.infographic-container,blockquote{box-shadow:none}
+}
+
+[data-theme="light"]{--code:#f0f5f9}[data-theme="dark"]{--code:#121923}
+.topbar{gap:8px}
+nav{margin:0 0 22px}nav a{display:inline-block;text-decoration:none;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:4px 5px 0 0;font-size:.78rem}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+section{scroll-margin-top:12px}
+.num{color:var(--accent);margin-right:.5em}
+h4{margin:15px 0 6px}
+.table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--soft);color:var(--accent)}tr:last-child td{border-bottom:0}
+pre{white-space:pre;overflow:auto;background:var(--code);border:1px solid var(--line);border-radius:11px;padding:15px 19px;font-size:.8rem;line-height:1.5}
+code{background:var(--code);border-radius:4px;padding:1px 4px;font-size:.9em}
+.arch{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:20px 0 0;box-shadow:var(--shadow);display:grid;gap:6px}
+.zone{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:9px 12px;text-align:center}
+.zone b{display:block;color:var(--accent);font-size:.86rem}.zone span{font-size:.83rem;color:var(--muted)}
+.arrow{text-align:center;color:var(--muted);font-size:.8rem}
+.small{font-size:.83rem;color:var(--muted)}
+.card h3{margin:6px 0 8px;color:var(--accent)}
+.badge.gate{background:var(--soft);color:var(--accent)}
+.callout-box.warn{border-left-color:#d97706}
+.refs li{overflow-wrap:anywhere;margin-bottom:8px}
+a{color:var(--accent)}
+@media(max-width:620px){table{min-width:620px}}
+@media print{nav{display:none}.table-wrap{overflow:visible}table{min-width:0}.arch,.table-wrap{box-shadow:none}tr,.zone,.callout-box{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="topbar"><button class="theme-toggle" id="themeToggle" type="button">🌙 Dark theme</button></div>
+<header>
+<div class="eyebrow">Technical Architecture &amp; Enterprise Risk Assessment · Portfolio Research</div>
+<h1>IT/OT Resilience in the Age of Agentic Offensive Automation</h1>
+<p class="subtitle">Systemic architecture failure, constrained trust and operational continuity in a mid-market logistics and supply chain environment.</p>
+<div class="meta">Document ID: <strong>CS-2026-OT-049-R3</strong> &nbsp;·&nbsp; Revision: <strong>R3 · Technical refinement</strong> &nbsp;·&nbsp; Publication date: <strong>31 December 2026</strong> &nbsp;·&nbsp; Assessment perspectives: <strong>CISSP · CISM · CISA (ISACA)</strong> &nbsp;·&nbsp; Document status: <strong>Illustrative case study</strong> &nbsp;·&nbsp; 17 min read</div>
+</header>
+<nav aria-label="Contents">
+ <a href="#s1">01 Thesis</a><a href="#s2">02 AOF context</a><a href="#s3">03 Threat model</a>
+ <a href="#s4">04 Architecture</a><a href="#s5">05 BIA</a><a href="#s6">06 Governance</a>
+ <a href="#s7">07 Defensive design</a><a href="#s8">08 Roadmap</a><a href="#s9">09 Risk</a>
+ <a href="#appA">Appendix A</a><a href="#appB">Appendix B</a><a href="#refs">References</a>
+</nav>
+<article>
+
+<section id="s1">
+<h2><span class="num">01</span>Executive thesis: the cost of architectural neglect</h2>
+<p>A mid-market logistics and supply chain operator may depend on a tightly coupled estate of enterprise identity services, supply chain management applications, databases, virtualisation platforms, vendor remote-access pathways and operational technology. Unsupported systems, exposed management interfaces, weakly governed remote access and poorly constrained network communication can combine to create a systemic risk to supply chain availability.</p>
+<p>Agentic offensive automation changes the operating context of this risk. Frameworks that combine model-driven reasoning, orchestration, security tools and iterative feedback may reduce the effort required to investigate targets and execute established attack techniques. <span class="highlight hl-yellow">They do not create the underlying architectural weaknesses</span>; they can make those weaknesses easier to discover and exploit at scale.</p>
+<blockquote><strong>Central thesis.</strong> The primary risk is not that an autonomous framework can compromise every system. It is that an organisation's architecture may allow <span class="highlight hl-green">compromise of one identity, endpoint or management plane to propagate across trust boundaries</span> and affect operationally critical services before defenders can contain it.</blockquote>
+<p>What was previously recorded as technical debt can become a material operational-availability concern when it intersects with identity compromise, remote access, weak segmentation and fragile IT/OT dependencies. This is a <span class="highlight hl-pink">conditional risk proposition</span>, not a claim that every legacy environment is immediately exploitable or that every cyber incident will cause physical disruption.</p>
+<h3>Assessment scope and assumptions</h3>
+<ul>
+<li><b>Environment:</b> illustrative logistics operator with enterprise IT, WMS/WCS integrations, supply chain automation and third-party maintenance access.</li>
+<li><b>Threat:</b> human-operated or agent-assisted adversary using automated discovery, credential abuse, exploitation and lateral movement.</li>
+<li><b>Impact focus:</b> confidentiality, integrity, service availability, safety-related operating constraints and recovery capability.</li>
+<li><b>Limitations:</b> no site-specific asset inventory, network diagrams, vulnerability scan, financial statements or incident telemetry were supplied. All environment-specific findings remain hypotheses to validate.</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2><span class="num">02</span>AOF context: automation, autonomy and operational implications</h2>
+<p>“Autonomous Offensive Framework” is used here as a descriptive category rather than a claim that all tools share one architecture or degree of autonomy. Capabilities vary. Some systems automate discrete tasks under direct human control; others coordinate agents, tools and feedback loops to pursue a broader objective with limited intervention.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Capability layer</th><th>Function</th><th>Defensive implication</th></tr></thead>
+<tbody>
+<tr><td>Reasoning and planning</td><td>Interprets objectives and intermediate results; proposes next actions.</td><td>Defenders should correlate activity sequences and context, not depend only on known signatures.</td></tr>
+<tr><td>Agent orchestration</td><td>Coordinates specialised tasks, potentially in parallel.</td><td>Investigation and probing may be distributed across hosts, identities and services.</td></tr>
+<tr><td>Tool integration</td><td>Invokes scanners, scripts, APIs, remote-management utilities or exploit tools.</td><td>Legitimate tools and interfaces may be abused; tool provenance and execution context matter.</td></tr>
+<tr><td>Execution environment</td><td>Runs commands and interacts with target systems.</td><td>Host, identity, network and application telemetry remain important observability sources.</td></tr>
+<tr><td>Feedback loop</td><td>Evaluates results and adapts subsequent actions.</td><td>Detection should identify related events over time, including low-and-slow or distributed activity.</td></tr>
+<tr><td>Human oversight</td><td>Sets objectives, constraints and approvals; varies by framework.</td><td>Do not assume complete autonomy or remove human accountability from threat analysis.</td></tr>
+</tbody></table></div>
+<h3>What changes — and what does not</h3>
+<p>Automation can increase the speed, repeatability and scale of reconnaissance and established attack techniques. It does not eliminate the need to authenticate, communicate, execute code, access data or traverse trust relationships. Those interactions can generate telemetry, although telemetry may be incomplete, poorly correlated or retained for insufficient periods.</p>
+<p>Consequently, the defensive shift should not be described as “signatures no longer work”. Signatures remain useful for known indicators and techniques. The requirement is to supplement them with <span class="highlight hl-blue">behaviour-, identity-, sequence- and context-based detection</span>.</p>
+<div class="callout-box warn"><div class="callout-title">Evidence discipline</div><p>Do not present a universal “sub-30-minute breakout” or guaranteed machine-speed compromise interval without a cited dataset and a clearly defined start and end event. Reconnaissance, initial access, privilege escalation, IT-to-OT movement and operational impact are separate measurements.</p></div>
+<h3>Detection engineering implications</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Detection focus</th><th>Example analytical question</th><th>Useful telemetry</th></tr></thead>
+<tbody>
+<tr><td>Identity behaviour</td><td>Is a privileged identity being used from an unusual device, location or access path?</td><td>IdP, AD, VPN, PAM and authentication logs.</td></tr>
+<tr><td>Process and tool behaviour</td><td>Are administrative tools being invoked in an unusual parent-child or user context?</td><td>EDR, Sysmon, Windows events and Linux audit logs.</td></tr>
+<tr><td>API and application behaviour</td><td>Are tokens, service accounts or APIs being used outside expected patterns?</td><td>Application audit, API gateway, proxy and identity logs.</td></tr>
+<tr><td>Network relationships</td><td>Is a system communicating with zones or destinations outside its approved role?</td><td>Firewall, DNS, flow, NDR and OT network monitoring.</td></tr>
+<tr><td>Attack progression</td><td>Do individually ambiguous events form a coherent sequence?</td><td>Correlated SIEM events, asset context and threat intelligence.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s3">
+<h2><span class="num">03</span>Attack-path modelling and systemic failure domains</h2>
+<p>A single linear state machine is insufficient to represent the range of plausible entry paths. Initial access may originate from a public-facing service, a compromised vendor identity, a remote-management platform, an enterprise identity provider, a vulnerable application or a trusted integration. The model below is therefore a conceptual progression, not a prediction that every intrusion follows the same sequence.</p>
+<div class="arch" aria-label="Conceptual attack progression">
+ <div class="zone"><b>S0 · Exposure and discovery</b><span>Public services, remote access, identities, applications and reachable assets</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S1 · Initial access</b><span>Credential compromise, exploitation, abused remote access or trusted third party</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S2 · Privilege and persistence</b><span>Privilege escalation, session/token abuse, persistence or control of management tools</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S3 · Discovery of trust and dependencies</b><span>Identity relationships, application links, network routes, hypervisors and backup services</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S4 · Lateral movement and control-plane access</b><span>Movement across permitted or misconfigured conduits and administrative boundaries</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S5 · Business or operational impact</b><span>Data compromise, service disruption, manipulation or loss of supply chain process availability</span></div>
+ <div class="arrow">↓</div>
+ <div class="zone"><b>S6 · Recovery impairment</b><span>Backup, identity, virtualisation or restoration capability unavailable or untrusted</span></div>
+</div>
+<p class="small">Figure 1. Conceptual attack progression. Branches, loops and parallel paths are possible; <span class="highlight hl-yellow">recovery impairment can occur before, during or after operational impact</span>.</p>
+<h3>Four converging architectural failure domains</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Domain</th><th>Potential failure condition</th><th>Risk pathway</th><th>Validation required</th></tr></thead>
+<tbody>
+<tr><td>Technology lifecycle</td><td>Unsupported OS, kernel, firmware or application; unavailable vendor fixes.</td><td>Known or newly discovered weaknesses may remain unremediated; compensating controls become more important.</td><td>Asset/version inventory, vendor lifecycle evidence, exposure and exception register.</td></tr>
+<tr><td>Identity and administration</td><td>Exposed management planes, shared admin accounts, excessive privilege or weak vendor controls.</td><td>Credential or session compromise may provide access to management and control planes.</td><td>Identity graph, privileged account review, MFA/PAM coverage and remote-access test.</td></tr>
+<tr><td>Network trust and communication</td><td>Broad inter-zone rules, unmanaged egress, implicit trust or remote tools bridging zones.</td><td>Compromise may propagate beyond the initial system or reach external destinations.</td><td>Approved communication matrix, firewall rule review, flow analysis and segmentation testing.</td></tr>
+<tr><td>Operational technology and applications</td><td>Legacy WMS/WCS dependencies, fragile integrations, unmanaged protocols or limited recovery options.</td><td>IT service compromise may affect operational coordination, availability or integrity.</td><td>Dependency mapping, OT risk assessment, safety review and operational recovery exercise.</td></tr>
+</tbody></table></div>
+<p>Unsupported systems do not automatically create persistence, and <span class="highlight hl-pink">SMBv1 capability alone does not prove exploitability</span>. The assessment must establish whether vulnerable components are present, enabled, reachable and exposed to a viable attack path. Similarly, a publicly reachable management interface is an attack surface, not proof of successful compromise.</p>
+</section>
+
+<section id="s4">
+<h2><span class="num">04</span>IT/OT architecture and trust-boundary analysis</h2>
+<p>The following is an illustrative logical reference architecture. It is not a site design and must be adapted to the operator's actual systems, safety requirements, vendor dependencies and engineering constraints. The objective is to make <span class="highlight hl-green">trust boundaries and controlled conduits explicit</span>.</p>
+<div class="arch">
+ <div class="zone"><b>External networks</b><span>Internet, partners and approved remote vendors</span></div><div class="arrow">↓ controlled ingress · monitored egress</div>
+ <div class="zone"><b>Perimeter / remote-access services</b><span>Edge firewall, secure access gateway, MFA, conditional access</span></div><div class="arrow">↓ identity-bound access</div>
+ <div class="zone"><b>Enterprise IT zone</b><span>Directory and identity services, user endpoints, email and business applications</span></div><div class="arrow">↓ explicitly authorised application flows</div>
+ <div class="zone"><b>Application and integration zone</b><span>WMS, ERP interfaces, databases, API gateways and integration services</span></div><div class="arrow">↓ controlled OT conduit / industrial DMZ</div>
+ <div class="zone"><b>OT DMZ / supervisory boundary</b><span>Jump services, brokers, patch staging, historians or approved data exchange</span></div><div class="arrow">↓ allow-listed, monitored conduits</div>
+ <div class="zone"><b>Industrial control zones</b><span>WCS, SCADA, engineering workstations and control-system services</span></div><div class="arrow">↓ process-specific communication</div>
+ <div class="zone"><b>Operational equipment</b><span>Conveyors, sortation systems, PLCs, AGV fleet and safety-related systems</span></div>
+</div>
+<p class="small">Figure 2. Illustrative zone-and-conduit view. Actual zoning should follow process criticality, risk assessment and the applicable ISA/IEC 62443 principles rather than a rigid one-size-fits-all Purdue diagram.</p>
+<h3>Trust-boundary questions</h3>
+<ul>
+<li>Can a compromised vendor identity reach enterprise identity infrastructure or OT engineering workstations?</li>
+<li>Can an ordinary endpoint initiate sessions to WMS, hypervisor, backup or OT management interfaces?</li>
+<li>Are service accounts shared across zones or granted privileges beyond their application function?</li>
+<li>Can a compromised WMS or integration server initiate arbitrary connections into control networks?</li>
+<li>Are backup administration and recovery credentials isolated from production identity and endpoint management?</li>
+<li>Are outbound DNS, HTTP(S), API and remote-management paths governed by explicit policy and monitored?</li>
+</ul>
+<div class="callout-box"><div class="callout-title">Architectural principle</div><p>VLAN separation is a network configuration property; <span class="highlight hl-blue">security isolation is an assurance claim</span>. The latter requires evidence that routing, identity, management, application dependencies and permitted conduits prevent unauthorised access and limit propagation.</p></div>
+</section>
+
+<section id="s5">
+<h2><span class="num">05</span>Business impact and operational resilience</h2>
+<p>Financial impact should be calculated from organisation-specific inputs, not presented as a generic daily-loss figure. A supply chain's exposure depends on throughput, margins, contractual obligations, inventory characteristics, manual workarounds, redundancy and the duration and scope of disruption.</p>
+<h3>Illustrative impact model</h3>
+<pre>Total incident impact =
+  direct response and restoration cost
++ lost contribution margin
++ contractual and service-level consequences
++ legal, regulatory and notification cost
++ extended operating and reputational cost</pre>
+<p>For an initial estimate, an organisation may model operational loss as hourly business impact multiplied by disruption duration. This is a simplified planning model; it should not be mistaken for an accounting valuation or a substitute for a documented BIA.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Measure</th><th>Meaning</th><th>supply chain-specific consideration</th></tr></thead>
+<tbody>
+<tr><td>RTO</td><td>Target time to restore a service or process.</td><td>Separate application restoration from safe operational restart.</td></tr>
+<tr><td>RPO</td><td>Target maximum data-loss interval.</td><td>Consider inventory movements, orders, scans and transaction reconciliation.</td></tr>
+<tr><td>MTPD</td><td>Maximum tolerable period of disruption before impact becomes unacceptable.</td><td>Consider customer commitments, perishability, dispatch windows and network-wide dependencies.</td></tr>
+<tr><td>MBCO</td><td>Minimum acceptable level of service during disruption.</td><td>Define manual or reduced-throughput operations and the conditions for using them.</td></tr>
+<tr><td>MTTR</td><td>Mean time to repair or restore, as operationally defined.</td><td>Measure actual restoration performance and distinguish it from target RTO.</td></tr>
+<tr><td>Safe operating condition</td><td>Engineering-defined condition in which equipment and processes can remain or be returned safely.</td><td>Must be determined by qualified OT and safety personnel; cyber recovery must not bypass safety validation.</td></tr>
+</tbody></table></div>
+<h3>IT recovery is not the same as operational recovery</h3>
+<p>Restoring WMS servers and databases does not, by itself, prove that supply chain operations can safely resume. Following an incident, operational teams may need to reconcile inventory and transaction records, validate equipment states, confirm control-system communications, inspect safety interlocks and coordinate restart sequences with equipment vendors.</p>
+<div class="grid-cards">
+ <div class="card"><h3>IT service recovery</h3><p>Restore trusted identity, infrastructure, applications, databases, network services and required data from verified sources.</p></div>
+ <div class="card"><h3>Operational recovery</h3><p>Validate equipment and process state, reconcile transactions, confirm safety conditions and authorise controlled resumption of supply chain activity.</p></div>
+</div>
+<p>Recovery plans should therefore define separate technical and operational acceptance criteria. The responsible OT engineering and safety authorities must approve equipment restart; cybersecurity teams should not make safety determinations outside their competence.</p>
+</section>
+
+<section id="s6">
+<h2><span class="num">06</span>Governance, compliance and audit assurance</h2>
+<h3>Architecture, governance and assurance</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Perspective</th><th>Primary question</th><th>Expected work product</th></tr></thead>
+<tbody>
+<tr><td>CISSP-oriented security architecture</td><td>Are trust boundaries, identity controls, secure configurations and defence-in-depth mechanisms appropriate?</td><td>Architecture diagrams, threat model, control design and technical validation.</td></tr>
+<tr><td>CISM-oriented security management</td><td>Are risks prioritised, owned, funded and aligned with business continuity objectives?</td><td>Risk register, BIA, treatment plan, exception approvals and executive reporting.</td></tr>
+<tr><td>CISA-oriented audit and assurance (ISACA)</td><td>Are controls suitably designed, implemented and operating effectively?</td><td>Audit criteria, evidence requests, test procedures, findings and remediation tracking.</td></tr>
+</tbody></table></div>
+<h3>PCI DSS applicability</h3>
+<p>supply chain OT is not automatically in PCI DSS scope merely because it belongs to the same organisation. Scope analysis should determine whether a system stores, processes or transmits account data, is connected to the cardholder data environment (CDE), or can otherwise impact CDE security. Segmentation claims require validation; a diagram or VLAN label alone does not demonstrate effective isolation.</p>
+<p>PCI DSS v4.0.1 Requirement 6.3.3 addresses installation of applicable security patches and updates within defined timeframes. Requirement 6.3.2 addresses identifying and managing vulnerabilities using recognised sources and risk ranking; it should not be described as an asset-inventory requirement. Requirement 12.3.4 addresses periodic review of hardware and software technologies, including vendor support and lifecycle considerations. Confirm exact wording and applicability against the official standard and the entity's assessment context.</p>
+<h3>Audit evidence and test procedures</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Control objective</th><th>Evidence</th><th>Example assurance procedure</th></tr></thead>
+<tbody>
+<tr><td>Remote access is controlled</td><td>VPN/ZTNA configuration, MFA policy, PAM records, vendor approvals and session logs.</td><td>Sample vendor sessions; verify identity, approval, scope, duration and recording.</td></tr>
+<tr><td>Network boundaries restrict propagation</td><td>Zone diagrams, firewall rules, flow logs and approved communication matrix.</td><td>Test representative prohibited and permitted paths; inspect rule ownership and recertification.</td></tr>
+<tr><td>Unsupported technology is governed</td><td>Asset inventory, vendor lifecycle evidence, risk exceptions and funded migration plans.</td><td>Sample EOL assets; verify compensating controls, accountable owner and review date.</td></tr>
+<tr><td>Recovery is viable</td><td>Backup configuration, immutability evidence, restore logs and exercise reports.</td><td>Observe a restore into a controlled environment and validate data and application integrity.</td></tr>
+<tr><td>Detection is effective</td><td>Telemetry coverage, use cases, alert records, tuning history and exercise results.</td><td>Run controlled test cases and verify event generation, correlation, escalation and response.</td></tr>
+</tbody></table></div>
+<div class="callout-box warn"><div class="callout-title">Compliance qualification</div><p>This section is an analytical summary, not a formal PCI DSS scope determination or compliance opinion. Applicability must be confirmed against the current official standard, the organisation's actual CDE architecture and the assessor's scope methodology.</p></div>
+</section>
+
+<section id="s7">
+<h2><span class="num">07</span>AOF-resilient defensive architecture: constrained trust</h2>
+<p>The objective is not to promise prevention of every initial compromise. It is to ensure that compromise of one component does not automatically confer access to the next, and that operational services can be contained and recovered safely.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Design principle</th><th>Architectural implementation</th><th>Verification evidence</th></tr></thead>
+<tbody>
+<tr><td>Identity isolation</td><td>Separate privileged identities; phishing-resistant MFA where feasible; just-in-time and least-privilege access; managed service identities.</td><td>Privilege review, authentication policy tests and PAM session evidence.</td></tr>
+<tr><td>Management-plane isolation</td><td>Dedicated management paths; restricted source systems; hardened jump services; no direct public administration exposure.</td><td>Reachability tests, firewall rules, access logs and configuration review.</td></tr>
+<tr><td>East-West containment</td><td>Risk-based zones and conduits; explicit allow-lists; deny-by-default where operationally safe.</td><td>Approved flow matrix and tested allowed/denied communication paths.</td></tr>
+<tr><td>Egress governance</td><td>Controlled DNS, web and API egress; proxy or gateway enforcement; destination and service-account restrictions.</td><td>Egress logs, policy tests, exception review and alert validation.</td></tr>
+<tr><td>Recovery independence</td><td>Protected backup administration, isolated recovery credentials, immutable/offline copies and clean restoration capability.</td><td>Observed restore tests, credential separation evidence and recovery exercise results.</td></tr>
+<tr><td>Continuous detection</td><td>Correlate identity, endpoint, network, application and OT telemetry with asset and dependency context.</td><td>Detection coverage matrix, test results, response metrics and gap register.</td></tr>
+</tbody></table></div>
+<h3>Attack-path containment as a measurable design objective</h3>
+<p>Rather than asking only how quickly an attacker could move from the internet to OT, ask how many independently enforced boundaries separate an initial foothold from a critical asset, and whether each boundary is supported by evidence.</p>
+<ul>
+<li>Can a compromised vendor account access directory administration?</li>
+<li>Can a compromised user endpoint reach hypervisor or backup management?</li>
+<li>Can a compromised WMS server initiate sessions to control devices?</li>
+<li>Can an enterprise identity compromise be reused in OT administration?</li>
+<li>Can production systems modify or delete recovery data?</li>
+</ul>
+<p>These questions should be answered through architecture review, access-path analysis, configuration assessment and authorised testing. Counting network hops is not a meaningful security metric by itself; the quality and independence of the controls matter.</p>
+<h3>Detection strategy</h3>
+<p>Detection should combine known indicators with behavioural analytics and sequence correlation. For example, an unusual privileged login may be low confidence in isolation; the same login followed by atypical API calls, remote process execution, new east-west connections and backup-console access may represent a higher-confidence attack progression. Alert logic should be tested against normal operational activity to manage false positives and avoid disrupting safety-critical processes.</p>
+</section>
+
+<section id="s8">
+<h2><span class="num">08</span>Gated remediation and verification roadmap</h2>
+<p>The schedule below is a planning template, not a guarantee that all actions can be completed within the stated periods. Actual sequencing depends on operational windows, vendor support, safety review, procurement and dependency analysis. Emergency containment should be coordinated with system owners and OT engineering.</p>
+<div class="grid-cards">
+ <div class="card"><span class="badge gate">Gate 1 · Days 1–7</span><h3>Contain immediate exposure</h3>
+ <ul><li>Identify and remove direct public exposure of management interfaces; retain necessary remote support through controlled private access.</li><li>Review privileged and vendor accounts; revoke unnecessary access and rotate credentials or tokens where exposure is suspected.</li><li>Enforce MFA and approved jump-host/PAM workflows for administrative access.</li><li>Confirm SMBv1 status and disable it where supported and where dependency analysis permits.</li><li>Establish incident escalation contacts and preserve relevant logs.</li></ul>
+ <p><b>Exit evidence:</b> exposure register, approved remote-access paths, credential rotation records and documented exceptions.</p></div>
+ <div class="card"><span class="badge gate">Gate 2 · Days 8–30</span><h3>Reduce blast radius</h3>
+ <ul><li>Map application, identity, network and vendor dependencies before isolating EOL hosts.</li><li>Implement prioritised East-West restrictions and explicit outbound controls, validated against operational requirements.</li><li>Separate backup administration and protect recovery credentials.</li><li>Validate immutable or offline recovery copies through observed restoration tests.</li><li>Improve telemetry coverage across identity, endpoint, network and critical applications.</li></ul>
+ <p><b>Exit evidence:</b> approved communication matrix, tested segmentation changes, backup restore report and telemetry gap register.</p></div>
+ <div class="card"><span class="badge gate">Gate 3 · Days 31–180+</span><h3>Modernise and institutionalise</h3>
+ <ul><li>Migrate unsupported workloads according to risk, dependency and maintenance-window priorities.</li><li>Upgrade edge, server and OT-adjacent technologies through controlled change management.</li><li>Formalise zones and conduits consistent with the site's risk assessment and applicable ISA/IEC 62443 principles.</li><li>Implement continuous vendor-access review and privileged-access recertification.</li><li>Exercise cyber recovery and operational restart procedures with IT, OT, safety and business owners.</li></ul>
+ <p><b>Exit evidence:</b> supported-technology baseline, approved target architecture, validated access reviews and exercise findings closed or risk-accepted.</p></div>
+ <div class="card"><span class="badge gate">Ongoing · Quarterly / risk-based</span><h3>Assure sustained effectiveness</h3>
+ <ul><li>Review exceptions, exposed services and high-risk communication paths.</li><li>Test detection use cases and incident escalation.</li><li>Reassess technology lifecycle and supplier access.</li><li>Track recovery performance against RTO, RPO and MBCO.</li><li>Report residual risk and overdue treatment actions to accountable executives.</li></ul>
+ <p><b>Exit evidence:</b> current risk register, control-test results, metrics and accountable management review.</p></div>
+</div>
+<h3>Governance requirements for every gate</h3>
+<p>Each action should have an accountable owner, due date, implementation deliverable, verification method, evidence location, dependency record and exception route. Residual risk should be accepted by an authorised business risk owner, not implicitly by the technical team performing the remediation.</p>
+</section>
+
+<section id="s9">
+<h2><span class="num">09</span>Executive risk statement and decisions required</h2>
+<div class="callout-box"><div class="callout-title">Proposed risk statement</div><p>Operating unsupported or inadequately maintained infrastructure alongside exposed management interfaces, weakly governed vendor pathways and insufficiently constrained IT/OT communication creates a material systemic risk to supply chain operational availability and data integrity. Agentic offensive automation may increase the speed, scale or repeatability with which existing weaknesses are discovered and exploited; the actual likelihood and impact depend on the organisation's exposure, controls and operational dependencies.</p>
+<p>Where immediate replacement is not feasible, residual risk remains until compensating controls, identity and network restrictions, monitoring coverage and recovery procedures have been implemented and independently verified. Management should assign accountable risk owners, approve time-bound exceptions, fund remediation and require evidence-based assurance. Operational restart decisions must remain subject to qualified OT and safety approval.</p></div>
+<h3>Executive decisions</h3>
+<ol>
+<li>Approve a time-bound assessment of external exposure, privileged access and IT/OT trust boundaries.</li>
+<li>Assign business and technical owners to unsupported technology and vendor-access exceptions.</li>
+<li>Fund priority containment and recovery improvements based on BIA and attack-path analysis.</li>
+<li>Require evidence that segmentation, egress controls and privileged-access controls operate as designed.</li>
+<li>Approve separate IT recovery and operational restart criteria, including OT safety validation.</li>
+</ol>
+</section>
+
+<section id="appA">
+<h2><span class="num">A</span>Appendix A — Threat-model assumptions and confidence</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Statement</th><th>Classification</th><th>Required substantiation</th></tr></thead>
+<tbody>
+<tr><td>Agentic frameworks can orchestrate tools and adapt actions using feedback.</td><td>General capability description</td><td>Framework documentation and independent technical reporting.</td></tr>
+<tr><td>Agentic automation may reduce effort or time for selected attack tasks.</td><td>Reasoned assessment</td><td>Observed use, controlled evaluation or credible threat reporting; avoid universal timing claims.</td></tr>
+<tr><td>A particular supply chain has exposed RDP, EOL hosts or weak segmentation.</td><td>Case-study hypothesis</td><td>Asset inventory, external exposure assessment, configuration review and network validation.</td></tr>
+<tr><td>Compromise of WMS can stop conveyors or AGVs.</td><td>Dependency hypothesis</td><td>Site-specific application and OT dependency mapping; confirm control-system independence and safe-state behaviour.</td></tr>
+<tr><td>Downtime creates a specified dollar loss per day.</td><td>Quantitative claim</td><td>Finance-approved assumptions, throughput data, contribution margin, duration and contractual impact.</td></tr>
+</tbody></table></div>
+<p>Confidence should be assigned to each finding only after evidence is collected. Separate confirmed observations, management representations, analytical inferences and untested assumptions in the final assessment.</p>
+</section>
+
+<section id="appB">
+<h2><span class="num">B</span>Appendix B — Control-to-evidence mapping</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Control area</th><th>Design evidence</th><th>Operating-effectiveness test</th><th>Accountable function</th></tr></thead>
+<tbody>
+<tr><td>External exposure</td><td>Approved external service inventory and access policy.</td><td>Independent external scan and review of administrative reachability.</td><td>Network / security operations</td></tr>
+<tr><td>Privileged access</td><td>PAM standard, role matrix and MFA policy.</td><td>Sample privileged sessions and verify approvals, scope and recording.</td><td>Identity / security</td></tr>
+<tr><td>Segmentation</td><td>Zone/conduit diagram and approved flow matrix.</td><td>Test representative permitted and prohibited paths with OT approval.</td><td>Network / OT engineering</td></tr>
+<tr><td>Lifecycle management</td><td>Asset register, vendor lifecycle status and exception policy.</td><td>Sample unsupported assets and verify compensating controls and owner.</td><td>IT asset management / risk</td></tr>
+<tr><td>Backup and recovery</td><td>Backup architecture, retention and access-control design.</td><td>Observe restore, validate integrity and record actual recovery time.</td><td>Infrastructure / business continuity</td></tr>
+<tr><td>Detection and response</td><td>Telemetry map, use-case catalogue and response playbooks.</td><td>Run authorised scenarios and verify detection, triage and escalation.</td><td>SOC / incident response</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="refs">
+<h2><span class="num">R</span>References and further reading</h2>
+<p class="small">References below support the framework-level discussion. Confirm current editions, publication dates and exact requirement wording before using this document as an audit or compliance workpaper. Threat-framework reporting should be checked for the precise claims attributed to each source.</p>
+<ol class="refs">
+<li><b>NIST.</b> <i>Guide to Operational Technology (OT) Security</i>, SP 800-82 Rev. 3. <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" target="_blank" rel="noopener">NIST publication page</a>.</li>
+<li><b>PCI Security Standards Council.</b> <i>Payment Card Industry Data Security Standard: Requirements and Testing Procedures</i>, version 4.0.1. <a href="https://www.pcisecuritystandards.org/document_library/" target="_blank" rel="noopener">Official document library</a>.</li>
+<li><b>ISA.</b> <i>ISA/IEC 62443 series</i>, industrial automation and control systems security. <a href="https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series-of-standards" target="_blank" rel="noopener">ISA standards overview</a>.</li>
+<li><b>CISA.</b> <i>Cross-Sector Cybersecurity Performance Goals</i> and OT cybersecurity guidance. <a href="https://www.cisa.gov/cross-sector-cybersecurity-performance-goals" target="_blank" rel="noopener">CISA CPG resource</a>.</li>
+<li><b>CISA.</b> <i>Secure by Demand: Priority Considerations for Operational Technology Owners and Operators</i> and related OT resources. <a href="https://www.cisa.gov/topics/industrial-control-systems" target="_blank" rel="noopener">CISA Industrial Control Systems</a>.</li>
+<li><b>Google Cloud / Mandiant.</b> Threat intelligence reporting on agentic offensive frameworks, including ARTEX, where applicable. <a href="https://cloud.google.com/blog/topics/threat-intelligence" target="_blank" rel="noopener">Google Cloud Threat Intelligence</a>. Specific ARTEX claims should be tied to the exact report and date in a publication-ready revision.</li>
+<li><b>MITRE.</b> <i>ATT&amp;CK for Enterprise</i> and <i>ATT&amp;CK for ICS</i>, for mapping observed techniques and operational technology behaviours. <a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a>.</li>
+</ol>
+<div class="callout-box warn"><div class="callout-title">Source limitation</div><p>This revision deliberately avoids asserting an unverified AOF breakout time, universal exploit capability or fixed financial loss. Before external publication, add exact primary-source citations for any named framework, observed intrusion, benchmark, statistic or regulatory interpretation.</p></div>
+</section>
+
+</article>
+<footer class="footer">
+ <div><b>CS-2026-OT-049-R3</b> · Illustrative technical architecture and enterprise risk assessment · 31 December 2026</div>
+ <div>Prepared as a portfolio research document. Not a site-specific security audit, legal opinion, PCI DSS attestation or operational safety assessment.</div>
+<div class="tags"><span class="tag">IT/OT Security</span><span class="tag">Agentic AI</span><span class="tag">ISA/IEC 62443</span><span class="tag">Detection Engineering</span><span class="tag">Business Impact Analysis</span><span class="tag">Risk Governance</span></div></footer>
+</main>
+<script>
+(() => {
+ const root=document.documentElement,button=document.getElementById("themeToggle"),key="technical-portfolio-theme";
+ let saved=null;try{saved=localStorage.getItem(key)}catch(e){}
+ const prefersDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+ function setTheme(theme){
+  root.setAttribute("data-theme",theme);const dark=theme==="dark";
+  button.textContent=dark?"☀️ Light theme":"🌙 Dark theme";
+  button.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+  button.setAttribute("aria-pressed",String(dark));
+  try{localStorage.setItem(key,theme)}catch(e){}
+ }
+ setTheme(saved||(prefersDark?"dark":"light"));
+ button.addEventListener("click",()=>setTheme(root.getAttribute("data-theme")==="dark"?"light":"dark"));
+})();
+</script>
+</body>
+</html>
